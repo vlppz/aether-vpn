@@ -19,6 +19,22 @@ export function pushSample(buf: readonly TrafficSample[], tick: TrafficTick, t: 
   return next;
 }
 
+/** 90 s of probes at one every 5 s — the same span as the traffic buffer. */
+export const PING_CAP = 18;
+
+export interface PingSample {
+  /** unix ms when the probe result was received */
+  t: number;
+  /** null = the probe failed */
+  ms: number | null;
+}
+
+export function pushPing(buf: readonly PingSample[], ms: number | null, t: number, cap = PING_CAP): PingSample[] {
+  const next = buf.length >= cap ? buf.slice(buf.length - cap + 1) : buf.slice();
+  next.push({ t, ms: ms === null || !Number.isFinite(ms) || ms < 0 ? null : Math.round(ms) });
+  return next;
+}
+
 /** Applies one latency result. Returns the same array when nothing changed. */
 export function mergeLatency(servers: ServerView[], upd: LatencyUpdate): ServerView[] {
   const i = servers.findIndex((s) => s.id === upd.id);

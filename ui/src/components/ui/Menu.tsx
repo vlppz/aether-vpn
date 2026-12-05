@@ -15,8 +15,8 @@ interface Props {
   label: string;
 }
 
-const WIDTH = 216;
-const ITEM_H = 32;
+const WIDTH = 208;
+const ITEM_H = 36;
 
 /** Context / kebab menu rendered in a portal with arrow-key navigation. */
 export function Menu({ anchor, items, onClose, label }: Props) {
@@ -43,11 +43,12 @@ export function Menu({ anchor, items, onClose, label }: Props) {
   let top = 0;
   let origin = "top left";
   if (anchor) {
-    const height = items.reduce((h, i) => h + (i === "separator" ? 9 : ITEM_H), 10);
+    const height = items.reduce((h, i) => h + (i === "separator" ? 9 : ITEM_H), 12);
     const flipX = anchor.x + WIDTH > window.innerWidth - 8;
     const flipY = anchor.y + height > window.innerHeight - 8;
-    left = flipX ? Math.max(8, anchor.x - WIDTH) : anchor.x;
-    top = flipY ? Math.max(8, anchor.y - height) : anchor.y;
+    // flip, then clamp: the window is barely wider than two menus
+    left = Math.min(window.innerWidth - WIDTH - 8, Math.max(8, flipX ? anchor.x - WIDTH : anchor.x));
+    top = Math.min(window.innerHeight - height - 8, Math.max(8, flipY ? anchor.y - height : anchor.y));
     origin = `${flipY ? "bottom" : "top"} ${flipX ? "right" : "left"}`;
   }
 
@@ -82,11 +83,11 @@ export function Menu({ anchor, items, onClose, label }: Props) {
             exit={{ opacity: 0, transition: { duration: 0.08 } }}
             transition={{ duration: 0.12, ease: "easeOut" }}
             style={{ left, top, width: WIDTH, transformOrigin: origin }}
-            className="float absolute p-1"
+            className="float absolute p-1.5"
           >
             {items.map((item, i) =>
               item === "separator" ? (
-                <div key={`sep-${i}`} className="mx-1 my-1 h-px bg-line" role="separator" />
+                <div key={`sep-${i}`} className="mx-3 my-1 h-px bg-line" role="separator" />
               ) : (
                 <button
                   key={item.label}
@@ -98,7 +99,7 @@ export function Menu({ anchor, items, onClose, label }: Props) {
                     item.onSelect();
                   }}
                   className={cn(
-                    "flex h-8 w-full items-center gap-2.5 rounded-[5px] px-2 text-left text-[13px] outline-none transition-colors disabled:opacity-40",
+                    "flex h-9 w-full items-center gap-2.5 rounded-[14px] px-3 text-left text-[13px] outline-none transition-colors disabled:opacity-40",
                     "[&>svg]:size-3.5 [&>svg]:shrink-0",
                     item.danger
                       ? "text-danger hover:bg-danger/10 focus-visible:bg-danger/10"

@@ -5,7 +5,7 @@ import { on, type Unlisten } from "../lib/events";
 import type { ImportResult, LogLine, RoutingPreset, Settings, Snapshot, Subscription, TunnelMode } from "../lib/types";
 import { getT } from "../i18n";
 import { useApp, type AppState } from ".";
-import { appendLogs, mergeLatency, pushSample } from "./reducers";
+import { appendLogs, mergeLatency, pushPing, pushSample } from "./reducers";
 import { isWindowActive } from "../lib/windowActive";
 
 const set = useApp.setState;
@@ -97,17 +97,25 @@ function queueLog(line: LogLine) {
 
 let unlisteners: Unlisten[] = [];
 
+let subscribeRun = 0;
+
+/** (Re)attaches the backend listeners. Safe to call again while a call is still in flight. */
 async function subscribe() {
+  const run = ++subscribeRun;
   unlisteners.forEach((u) => u());
-  unlisteners = await Promise.all([
+  unlisteners = [];
+  const fresh = await Promise.all([
     on("snapshot", applySnapshot),
     on("status", (status) => {
       const prev = get().status.state;
       const leaving = prev === "connected" && status.state !== "connected";
       const fresh = status.state === "connecting" && prev !== "connected";
-      set(leaving || fresh ? { status, traffic: [], lastTick: null } : { status });
+      set(leaving || fresh ? { status, traffic: [], lastTick: null, ping: [] } : { status });
     }),
     on("traffic", (tick) => set((s) => ({ traffic: pushSample(s.traffic, tick, Date.now()), lastTick: tick }))),
+    on("ping", (tick) => {
+      if (get().status.state === "connected") set((s) => ({ ping: pushPing(s.ping, tick.ms, Date.now()) }));
+    }),
     on("log", queueLog),
     on("latency", (upd) =>
       set((s) => {
@@ -122,6 +130,9 @@ async function subscribe() {
       else toast(n.message);
     }),
   ]);
+  // a newer call took over while this one was attaching: every event would arrive twice
+  if (run !== subscribeRun) fresh.forEach((u) => u());
+  else unlisteners = fresh;
 }
 
 export async function bootstrap(): Promise<void> {
@@ -138,17 +149,27 @@ export async function bootstrap(): Promise<void> {
 // ------------------------------------------------------------------ connection
 
 export async function toggleConnection() {
-  const t = getT();
   const { status, selectedId } = get();
   if (!selectedId && status.state !== "connected") {
-    set({ pickerOpen: true });
+    set({ sheet: "servers", serversTab: "servers" });
     return;
   }
-  await attempt(() => api.toggleConnection(), t("toast.connectFailed"));
+  await attemptConnection(() => api.toggleConnection());
 }
 
 export async function connect() {
-  await attempt(() => api.connect(), getT()("toast.connectFailed"));
+  await attemptConnection(() => api.connect());
+}
+
+/** A failed connect is already spelled out under the timer; a toast is only needed while something covers it. */
+async function attemptConnection(fn: () => Promise<unknown>) {
+  try {
+    await fn();
+  } catch (e) {
+    const s = get();
+    if (s.status.state === "error" && s.sheet === null && !s.paletteOpen) return;
+    toast.error(getT()("toast.connectFailed"), { description: errorMessage(e) });
+  }
 }
 
 export async function disconnect() {
@@ -170,8 +191,11 @@ export async function setMode(mode: TunnelMode) {
   if (!ok) set((s) => ({ settings: { ...s.settings, core: { ...s.settings.core, mode: prev } } }));
 }
 
+/** On-demand probe of the active tunnel; the result also lands on the live ping line. */
 export async function testRealDelay(): Promise<number | undefined> {
-  return attempt(() => api.testRealDelay());
+  const ms = await attempt(() => api.testRealDelay());
+  if (ms !== undefined && get().status.state === "connected") set((s) => ({ ping: pushPing(s.ping, ms, Date.now()) }));
+  return ms;
 }
 
 // ------------------------------------------------------------------ servers

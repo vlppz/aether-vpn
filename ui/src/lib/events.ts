@@ -6,6 +6,7 @@ import {
   type LatencyUpdate,
   type LogLine,
   type Notice,
+  type PingTick,
   type Snapshot,
   type TrafficTick,
 } from "./types";
@@ -14,6 +15,7 @@ export interface EventMap {
   snapshot: Snapshot;
   status: ConnectionStatus;
   traffic: TrafficTick;
+  ping: PingTick;
   log: LogLine;
   latency: LatencyUpdate;
   notice: Notice;

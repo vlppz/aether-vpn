@@ -146,6 +146,12 @@ export interface TrafficTick {
   totalDown: number;
 }
 
+/** payload of the "ping" event: real delay of the active tunnel, about every 5 s while the window is visible */
+export interface PingTick {
+  /** milliseconds; null when the probe failed */
+  ms: number | null;
+}
+
 /** payload of the "log" event */
 export interface LogLine {
   /** unix ms */
@@ -171,6 +177,7 @@ export const EVENTS = {
   snapshot: "snapshot", // payload: Snapshot — any change to servers/subs/selection/settings
   status: "status", // payload: ConnectionStatus
   traffic: "traffic", // payload: TrafficTick
+  ping: "ping", // payload: PingTick
   log: "log", // payload: LogLine
   latency: "latency", // payload: LatencyUpdate
   notice: "notice", // payload: Notice

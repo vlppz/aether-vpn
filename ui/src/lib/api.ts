@@ -80,11 +80,6 @@ export const windowControls = {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     await getCurrentWindow().minimize();
   },
-  async toggleMaximize() {
-    if (!isTauri) return;
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    await getCurrentWindow().toggleMaximize();
-  },
   async close() {
     if (!isTauri) return;
     const { getCurrentWindow } = await import("@tauri-apps/api/window");

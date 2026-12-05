@@ -15,16 +15,18 @@
       {
         "label": "main",
         "title": "Aether",
-        "width": 1180,
-        "height": 760,
-        "minWidth": 980,
-        "minHeight": 640,
+        "width": 420,
+        "height": 660,
+        "resizable": false,
+        "maximizable": false,
         "center": true,
         "decorations": true,
         "visible": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "trafficLightPosition": { "x": 18, "y": 22 },
+        "backgroundColor": "#000000"
       }
     ],
     "security": {

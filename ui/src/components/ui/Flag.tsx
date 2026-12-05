@@ -30,7 +30,7 @@ export function Flag({ code, size = 18, className }: Props) {
     if (hasFlag(code)) {
       return (
         <span
-          className={cn(`fi fi-${code!.toLowerCase()} shrink-0 rounded-[2px]`, className)}
+          className={cn(`fi fi-${code!.toLowerCase()} shrink-0 rounded-[4px]`, className)}
           style={{ fontSize: size }}
           title={name}
           role="img"
@@ -41,7 +41,7 @@ export function Flag({ code, size = 18, className }: Props) {
     // Pseudo-codes with no real flag (e.g. "FL") fall back to the ISO code.
     return (
       <span
-        className={cn("inline-grid shrink-0 place-items-center rounded-[3px] border border-line-strong font-mono text-ink-2", className)}
+        className={cn("inline-grid shrink-0 place-items-center rounded-[5px] bg-line-strong text-ink-2", className)}
         style={{ width: size * 1.35, height: size * 0.95, fontSize: size * 0.48 }}
         title={name}
         role="img"

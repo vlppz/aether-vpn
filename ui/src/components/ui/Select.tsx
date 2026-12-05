@@ -19,8 +19,8 @@ export function Select<T extends string>({ value, options, onChange, label, clas
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
         className={cn(
-          "w-full appearance-none rounded-md border border-line-strong bg-raised pr-7 pl-2.5 text-ink outline-none transition-colors hover:border-ink-3/60 focus-visible:border-accent",
-          size === "sm" ? "h-7 text-[12.5px]" : "h-8 text-[13px]",
+          "w-full appearance-none rounded-full bg-fill pr-8 pl-4 text-ink outline-none transition-shadow focus-visible:shadow-[inset_0_0_0_1.5px_var(--accent)] focus-visible:outline-none",
+          size === "sm" ? "h-8 text-[12.5px]" : "h-9 text-[13px]",
         )}
       >
         {options.map((o) => (
@@ -29,7 +29,7 @@ export function Select<T extends string>({ value, options, onChange, label, clas
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-ink-3" aria-hidden />
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-ink-3" aria-hidden />
     </div>
   );
 }

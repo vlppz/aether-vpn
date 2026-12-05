@@ -22,7 +22,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
-  <img src="docs/screenshots/home-light.png" alt="Главный экран Aether, подключено" width="860">
+  <img src="docs/screenshots/home-light.png" alt="Aether, подключено" width="340">
 </picture>
 
 </div>
@@ -50,34 +50,30 @@
 - 🛡️ **Два режима** — *системный прокси* или *TUN*, который захватывает весь трафик через нативный `tun`-инбаунд Xray. На macOS пароль запрашивается один раз при установке хелпера — дальше подключение без запросов.
 - 🧭 **Умная маршрутизация** — пресеты «Глобальный» / «Умный» (сайты своего региона идут напрямую: RU, CN, IR…) / «Напрямую», блокировка рекламы, обход локальной сети и пользовательские правила с перетаскиванием (домен, IP, процесс, порт → прокси / напрямую / блок).
 - ⏱️ **Проверка реальной задержки** — каждый сервер проверяется через отдельный временный экземпляр Xray настоящим HTTPS-запросом, поэтому UDP-протоколы вроде Hysteria2 и серверы за CDN получают честные цифры.
-- ✨ **Продуманные мелочи** — живой график трафика, внешний IP и страна, консоль логов, меню в трее, палитра команд ⌘K, импорт вставкой из буфера в любом месте, deep links `aether://`, автозапуск, светлая и тёмная темы со своим акцентным цветом, английский и русский языки.
+- ✨ **Продуманные мелочи** — одно небольшое окно с живым графиком скорости и пинга, внешний IP и страна, консоль логов, меню в трее, палитра команд ⌘K, импорт вставкой из буфера в любом месте, deep links `aether://`, автозапуск, светлая и тёмная темы со своим акцентным цветом, английский и русский языки.
 
 ## Скриншоты
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/home-light.png" alt="Главная, светлая тема"></td>
-    <td width="50%"><img src="docs/screenshots/home-dark.png" alt="Главная, тёмная тема"></td>
+    <td width="33%"><img src="docs/screenshots/home-dark.png" alt="Главный экран, тёмная тема"></td>
+    <td width="33%"><img src="docs/screenshots/home-light.png" alt="Главный экран, светлая тема"></td>
+    <td width="33%"><img src="docs/screenshots/servers.png" alt="Серверы"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Главная</b> — подключение, режим, маршрутизация и трафик в реальном времени</sub></td>
-    <td align="center"><sub><b>Тёмная тема</b></sub></td>
+    <td align="center"><sub><b>Подключено</b> — состояние, таймер, скорости и пинг</sub></td>
+    <td align="center"><sub><b>Светлая тема</b></sub></td>
+    <td align="center"><sub><b>Серверы</b> — поиск, сортировка, пинг, выбор</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/subscriptions.png" alt="Подписки"></td>
-    <td width="50%"><img src="docs/screenshots/routing.png" alt="Маршрутизация"></td>
+    <td width="33%"><img src="docs/screenshots/subscriptions.png" alt="Подписки"></td>
+    <td width="33%"><img src="docs/screenshots/settings.png" alt="Настройки"></td>
+    <td width="33%"><img src="docs/screenshots/routing.png" alt="Маршрутизация"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Подписки</b> — трафик, срок действия и объявления провайдера</sub></td>
-    <td align="center"><sub><b>Маршрутизация</b> — пресеты, регион, опции и свои правила</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/settings.png" alt="Настройки"></td>
-    <td width="50%"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Настройки</b> — язык, тема, акцентный цвет, запуск и подключение</sub></td>
-    <td></td>
+    <td align="center"><sub><b>Подписки</b> — трафик, срок действия, объявления</sub></td>
+    <td align="center"><sub><b>Настройки</b> — режим, маршрутизация и всё остальное</sub></td>
+    <td align="center"><sub><b>Маршрутизация</b> — регион, опции и свои правила</sub></td>
   </tr>
 </table>
 
@@ -179,4 +175,4 @@ pnpm --dir ui typecheck && pnpm --dir ui lint && pnpm --dir ui test
 
 ## Лицензия
 
-[MIT](LICENSE). Aether включает [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0) и, на Windows, [Wintun](https://www.wintun.net) — каждый под своей лицензией.
+[MIT](LICENSE). Aether включает [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0) и, на Windows, [Wintun](https://www.wintun.net) — каждый под своей лицензией. Шар подключения перенесён из [Prism](https://github.com/vlppz/prism) (MIT).

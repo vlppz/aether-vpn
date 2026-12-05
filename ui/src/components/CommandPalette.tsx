@@ -27,7 +27,7 @@ import {
 import { toast } from "sonner";
 import { api } from "../lib/api";
 import { countryName, stripFlag } from "../lib/flags";
-import { setUi, useApp, PAGES, type Page } from "../store";
+import { DESTINATIONS, goTo, setUi, useApp, type Destination } from "../store";
 import {
   attempt,
   importClipboard,
@@ -41,14 +41,11 @@ import {
   toggleConnection,
   toggleTheme,
 } from "../store/actions";
-import { MOD } from "../hooks/useGlobalShortcuts";
 import { useLang, useT } from "../i18n";
 import { Flag } from "./ui/Flag";
-import { Kbd } from "./ui/Kbd";
 import { Latency } from "./ui/Latency";
-import { ServerMeta } from "./ServerMeta";
 
-const PAGE_ICON: Record<Page, LucideIcon> = {
+const DEST_ICON: Record<Destination, LucideIcon> = {
   home: House,
   servers: Server,
   subscriptions: Rss,
@@ -66,19 +63,19 @@ export function CommandPalette() {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[70] flex justify-center px-6 pt-[12vh]"
+          className="fixed inset-0 z-[70] flex justify-center px-3 pt-[calc(var(--bar-h)+4px)]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.12 }}
         >
-          <div className="absolute inset-0 bg-[var(--scrim)]" onClick={close} aria-hidden />
+          <div className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-[6px]" onClick={close} aria-hidden />
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14, ease: "easeOut" }}
-            className="relative h-fit w-full max-w-[560px]"
+            className="relative h-fit w-full max-w-[480px]"
             role="dialog"
             aria-modal="true"
             aria-label={t("palette.label")}
@@ -123,7 +120,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     <Command
       label={t("palette.label")}
       loop
-      className="float overflow-hidden"
+      className="float overflow-hidden rounded-[26px]"
       filter={(value, search, keywords) => {
         const hay = `${value} ${(keywords ?? []).join(" ")}`.toLowerCase();
         return search
@@ -135,23 +132,23 @@ function Palette({ onClose }: { onClose: () => void }) {
           : 0;
       }}
     >
-      <div className="flex items-center gap-2.5 border-b border-line px-3.5">
+      <div className="flex items-center gap-2.5 pr-2.5 pl-4">
         <Search className="size-4 shrink-0 text-ink-3" strokeWidth={1.5} aria-hidden />
         <Command.Input
           ref={inputRef}
           autoFocus
           placeholder={t("palette.placeholder")}
-          className="h-12 flex-1 bg-transparent text-[14.5px] text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
+          className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
         />
-        <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-hover hover:text-ink">
+        <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-fill hover:text-ink">
           <X className="size-4" />
         </button>
       </div>
-      <Command.List className="max-h-[min(420px,60vh)] scroll-py-1.5 overflow-y-auto p-1.5">
+      <Command.List className="max-h-[min(440px,66vh)] scroll-py-1.5 overflow-y-auto p-1.5 pt-0">
         <Command.Empty className="py-10 text-center text-[13px] text-ink-3">{t("palette.empty")}</Command.Empty>
 
         <Group heading={t("palette.connection")}>
-          <Item icon={connected ? PowerOff : Power} onSelect={run(toggleConnection)} hint={<Kbd>Space</Kbd>} keywords={["vpn", "toggle", "on", "off"]}>
+          <Item icon={connected ? PowerOff : Power} onSelect={run(toggleConnection)} keywords={["vpn", "toggle", "on", "off"]}>
             {connected ? t("palette.disconnect") : t("palette.connect")}
           </Item>
           {status.state === "connected" && (
@@ -191,15 +188,15 @@ function Palette({ onClose }: { onClose: () => void }) {
         </Group>
 
         <Group heading={t("palette.navigate")}>
-          {PAGES.map((p, i) => (
-            <Item key={p} icon={PAGE_ICON[p]} onSelect={run(() => setUi({ page: p }))} hint={<Kbd>{`${MOD}${i + 1}`}</Kbd>} keywords={["go", "page", p]}>
+          {DESTINATIONS.map((p) => (
+            <Item key={p} icon={DEST_ICON[p]} onSelect={run(() => goTo(p))} keywords={["go", "page", p]}>
               {t(`nav.${p}`)}
             </Item>
           ))}
         </Group>
 
         <Group heading={t("palette.general")}>
-          <Item icon={ClipboardPaste} onSelect={run(importClipboard)} hint={<Kbd>{`${MOD}V`}</Kbd>} keywords={["paste", "import", "link"]}>
+          <Item icon={ClipboardPaste} onSelect={run(importClipboard)} keywords={["paste", "import", "link"]}>
             {t("palette.importClipboard")}
           </Item>
           <Item icon={Download} onSelect={run(() => setUi({ importOpen: true }))} keywords={["import", "add"]}>
@@ -224,13 +221,12 @@ function Palette({ onClose }: { onClose: () => void }) {
                 value={`server ${s.id}`}
                 keywords={[s.name, s.protocol, s.transport, s.security, s.country ?? "", countryName(s.country, lang)]}
                 onSelect={run(() => selectServer(s.id))}
-                className="flex h-9 cursor-pointer items-center gap-3 rounded-[5px] px-2.5 text-[13px] text-ink data-[selected=true]:bg-hover"
+                className="flex h-10 cursor-pointer items-center gap-3 rounded-[14px] px-3 text-[13px] text-ink data-[selected=true]:bg-fill"
               >
                 <Flag code={s.country} size={15} />
                 <span className="min-w-0 flex-1 truncate">{stripFlag(s.name)}</span>
                 {s.id === selectedId && <span className="size-1.5 rounded-full bg-accent" />}
-                <ServerMeta server={s} className="max-w-[160px]" />
-                <Latency latency={s.latency} className="w-16 text-[11px]" />
+                <Latency latency={s.latency} className="text-[11px]" />
               </Command.Item>
             ))}
           </Group>
@@ -244,7 +240,7 @@ function Group({ heading, children }: { heading: string; children: ReactNode }) 
   return (
     <Command.Group
       heading={heading}
-      className="mb-1 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:text-ink-3 [&_[cmdk-group-heading]]:uppercase"
+      className="mb-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[10.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[0.03em] [&_[cmdk-group-heading]]:text-ink-3 [&_[cmdk-group-heading]]:uppercase"
     >
       {children}
     </Command.Group>
@@ -255,14 +251,12 @@ function Item({
   icon: Icon,
   children,
   onSelect,
-  hint,
   keywords,
   active,
 }: {
   icon: LucideIcon;
   children: string;
   onSelect: () => void;
-  hint?: ReactNode;
   keywords?: string[];
   active?: boolean;
 }) {
@@ -271,12 +265,11 @@ function Item({
       value={children}
       keywords={keywords}
       onSelect={onSelect}
-      className="group flex h-9 cursor-pointer items-center gap-3 rounded-[5px] px-2.5 text-[13px] text-ink data-[selected=true]:bg-hover"
+      className="group flex h-10 cursor-pointer items-center gap-3 rounded-[14px] px-3 text-[13px] text-ink data-[selected=true]:bg-fill"
     >
       <Icon className="size-4 shrink-0 text-ink-3 group-data-[selected=true]:text-ink" strokeWidth={1.5} />
       <span className="flex-1 truncate">{children}</span>
       {active && <span className="size-1.5 rounded-full bg-accent" />}
-      {hint}
     </Command.Item>
   );
 }

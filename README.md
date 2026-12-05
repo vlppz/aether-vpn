@@ -22,7 +22,7 @@ Rust ([Tauri 2](https://tauri.app)) does all the work; the UI is React + TypeScr
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
-  <img src="docs/screenshots/home-light.png" alt="Aether home screen, connected" width="860">
+  <img src="docs/screenshots/home-light.png" alt="Aether, connected" width="340">
 </picture>
 
 </div>
@@ -50,34 +50,30 @@ Every build ships with a pinned, SHA-256-verified Xray-core and the geo database
 - 🛡️ **Two modes** — *System proxy*, or *TUN*, which captures all traffic through Xray's native `tun` inbound. On macOS, one password prompt installs the helper; later connects need none.
 - 🧭 **Smart routing** — Global / Smart (region-local sites go direct: RU, CN, IR…) / Direct presets, ad blocking, LAN bypass, and drag-to-reorder custom rules (domain, IP, process, port → proxy / direct / block).
 - ⏱️ **Real-delay testing** — every server is tested through a throw-away Xray instance with a real HTTPS request, so UDP protocols like Hysteria2 and CDN-fronted servers get honest numbers.
-- ✨ **Thoughtful details** — live traffic graph, exit IP and country, logs console, tray menu, ⌘K command palette, paste-anywhere import, `aether://` deep links, launch at login, light/dark themes with custom accent colors, English and Russian.
+- ✨ **Thoughtful details** — one small window with a live speed and ping graph, exit IP and country, logs console, tray menu, ⌘K command palette, paste-anywhere import, `aether://` deep links, launch at login, light/dark themes with custom accent colors, English and Russian.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/home-light.png" alt="Home, light theme"></td>
-    <td width="50%"><img src="docs/screenshots/home-dark.png" alt="Home, dark theme"></td>
+    <td width="33%"><img src="docs/screenshots/home-dark.png" alt="Main screen, dark theme"></td>
+    <td width="33%"><img src="docs/screenshots/home-light.png" alt="Main screen, light theme"></td>
+    <td width="33%"><img src="docs/screenshots/servers.png" alt="Servers"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b> — connection, mode, routing and live traffic</sub></td>
-    <td align="center"><sub><b>Dark theme</b></sub></td>
+    <td align="center"><sub><b>Connected</b> — state, timer, speeds and ping</sub></td>
+    <td align="center"><sub><b>Light theme</b></sub></td>
+    <td align="center"><sub><b>Servers</b> — search, sort, ping, pick</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/subscriptions.png" alt="Subscriptions"></td>
-    <td width="50%"><img src="docs/screenshots/routing.png" alt="Routing"></td>
+    <td width="33%"><img src="docs/screenshots/subscriptions.png" alt="Subscriptions"></td>
+    <td width="33%"><img src="docs/screenshots/settings.png" alt="Settings"></td>
+    <td width="33%"><img src="docs/screenshots/routing.png" alt="Routing"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Subscriptions</b> — traffic, expiry and provider announcements</sub></td>
-    <td align="center"><sub><b>Routing</b> — presets, region, options and custom rules</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/settings.png" alt="Settings"></td>
-    <td width="50%"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Settings</b> — language, theme, accent color, startup and connection</sub></td>
-    <td></td>
+    <td align="center"><sub><b>Subscriptions</b> — traffic, expiry, announcements</sub></td>
+    <td align="center"><sub><b>Settings</b> — mode, routing and everything else</sub></td>
+    <td align="center"><sub><b>Routing</b> — region, options and custom rules</sub></td>
   </tr>
 </table>
 
@@ -179,4 +175,4 @@ To test the helper/IPC path without a password prompt, set `AETHER_TUN_NO_ELEVAT
 
 ## License
 
-[MIT](LICENSE). Aether bundles [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0) and, on Windows, [Wintun](https://www.wintun.net) — each under its own license.
+[MIT](LICENSE). Aether bundles [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0) and, on Windows, [Wintun](https://www.wintun.net) — each under its own license. The connect orb is ported from [Prism](https://github.com/vlppz/prism) (MIT).

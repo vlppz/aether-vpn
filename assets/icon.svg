@@ -1,25 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Aether app icon: the eclipse from the main screen, on Apple's 824/1024 tile grid.
+       A black disc on a black tile, seen only by the light behind it.
+       Regenerate every raster with `node scripts/gen-icons.mjs`. -->
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1A1B20"/>
-      <stop offset="1" stop-color="#0B0C0F"/>
+    <linearGradient id="limb" x1="340" y1="690" x2="690" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F06CB8"/>
+      <stop offset="1" stop-color="#FFE1F0"/>
     </linearGradient>
-    <radialGradient id="body" cx="0.38" cy="0.32" r="0.8">
-      <stop offset="0" stop-color="#F6F4EE"/>
-      <stop offset="1" stop-color="#C9C6BD"/>
+    <radialGradient id="body" cx="494" cy="528" r="228" gradientUnits="userSpaceOnUse">
+      <stop offset="0.78" stop-color="#FF4FA8" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FF4FA8" stop-opacity="0.3"/>
     </radialGradient>
+    <filter id="far" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="78"/>
+    </filter>
+    <filter id="near" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <clipPath id="tile">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
   </defs>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#tile)"/>
-  <rect x="64.5" y="64.5" width="895" height="895" rx="199.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.07"/>
-  <g transform="translate(512 512) rotate(-22)">
-    <!-- back half of the orbit -->
-    <ellipse rx="318" ry="104" fill="none" stroke="#ECEAE4" stroke-opacity="0.55" stroke-width="14"/>
-    <!-- the body -->
-    <circle r="150" fill="url(#body)"/>
-    <!-- front half of the orbit, separated from the body by a gap -->
-    <path d="M -318 0 A 318 104 0 0 0 318 0" fill="none" stroke="#121317" stroke-width="40"/>
-    <path d="M -318 0 A 318 104 0 0 0 318 0" fill="none" stroke="#ECEAE4" stroke-width="14"/>
-    <!-- satellite -->
-    <circle cx="275" cy="52" r="24" fill="#8DB1FF"/>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#000000"/>
+  <g clip-path="url(#tile)">
+    <!-- the corona: pink, leaning to violet on one side and to blue on the other -->
+    <g filter="url(#far)" opacity="0.8">
+      <circle cx="560" cy="470" r="226" fill="#FF4FA8"/>
+      <circle cx="478" cy="574" r="204" fill="#C257DE"/>
+      <circle cx="452" cy="462" r="204" fill="#9E71D8"/>
+    </g>
+    <g filter="url(#near)" opacity="0.95">
+      <circle cx="528" cy="497" r="218" fill="#FF4FA8"/>
+    </g>
+    <!-- the limb: a slightly larger bright disc, shifted towards the light -->
+    <circle cx="526" cy="499" r="221" fill="url(#limb)"/>
+    <!-- the disc -->
+    <circle cx="512" cy="512" r="206" fill="#000000"/>
+    <circle cx="512" cy="512" r="206" fill="url(#body)"/>
   </g>
+  <rect x="100.500" y="100.500" width="823" height="823" rx="185.500" fill="none" stroke="#FFFFFF" stroke-opacity="0.09"/>
 </svg>

@@ -1,6 +1,6 @@
 import type { Settings } from "./types";
 
-export const DEFAULT_ACCENT = "#2f5fd0";
+export const DEFAULT_ACCENT = "#c2256f";
 
 /** UI-side defaults, used before the first snapshot arrives and by the mock backend. */
 export function defaultSettings(): Settings {

@@ -24,12 +24,27 @@ describe("color", () => {
     }
   });
   it("swaps swatches per theme and fixes custom colours", () => {
-    expect(resolveAccent("#2f5fd0", true).accent).toBe("#8db1ff");
-    expect(resolveAccent("#8db1ff", false).accent).toBe("#2f5fd0");
+    expect(resolveAccent("#6d3fe0", true).accent).toBe("#a78bfa");
+    expect(resolveAccent("#a78bfa", false).accent).toBe("#6d3fe0");
+    expect(resolveAccent("#C2256F", true).accent).toBe("#ff7ab8");
     const custom = resolveAccent("#ffee00", false).accent;
     expect(contrast(custom, SURFACE.light)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(resolveAccent("#200040", true).accent, SURFACE.dark)).toBeGreaterThanOrEqual(4.5);
-    expect(resolveAccent("garbage", false).accent).toBe("#2f5fd0");
+    expect(resolveAccent("garbage", false).accent).toBe("#c2256f");
+  });
+  it("moves accents of the previous design to the new default", () => {
+    expect(resolveAccent("#2F5FD0", false).accent).toBe("#c2256f");
+    expect(resolveAccent("#8fc29c", true).accent).toBe("#ff7ab8");
+  });
+  it("picks the ink that reads on the accent fill", () => {
+    for (const s of ACCENT_SWATCHES) {
+      for (const dark of [false, true]) {
+        const { accent, fg } = resolveAccent(s.light, dark);
+        expect(contrast(accent, fg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(resolveAccent("#ffee00", true).fg).toBe("#0b0a12");
+    expect(resolveAccent("#200040", false).fg).toBe("#ffffff");
   });
   it("ensureContrast leaves passing colours alone", () => {
     expect(ensureContrast("#16171a", "#ffffff")).toBe("#16171a");

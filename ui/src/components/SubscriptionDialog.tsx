@@ -13,7 +13,7 @@ export type SubDialogState = { mode: "add" } | { mode: "edit"; sub: Subscription
 export function SubscriptionDialog({ state, onClose }: { state: SubDialogState; onClose: () => void }) {
   const t = useT();
   return (
-    <Dialog open={!!state} onClose={onClose} title={state?.mode === "edit" ? t("subDialog.editTitle") : t("subDialog.addTitle")} className="max-w-[520px]">
+    <Dialog open={!!state} onClose={onClose} title={state?.mode === "edit" ? t("subDialog.editTitle") : t("subDialog.addTitle")}>
       {state && <SubForm key={state.mode === "edit" ? state.sub.id : "add"} state={state} onClose={onClose} />}
     </Dialog>
   );
@@ -22,9 +22,9 @@ export function SubscriptionDialog({ state, onClose }: { state: SubDialogState; 
 function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="label">{label}</span>
+      <span className="label px-4">{label}</span>
       {children}
-      {error && <span className="text-[11.5px] text-danger">{error}</span>}
+      {error && <span className="px-4 text-[11.5px] text-danger">{error}</span>}
     </label>
   );
 }
@@ -52,10 +52,10 @@ function SubForm({ state, onClose }: { state: NonNullable<SubDialogState>; onClo
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-3.5">
       <Field label={t("subDialog.url")} error={touched && !urlOk ? t("subDialog.invalidUrl") : undefined}>
         <Input
-          mono
+          data-autofocus
           value={draft.url}
           invalid={touched && !urlOk}
           placeholder="https://"
@@ -69,16 +69,13 @@ function SubForm({ state, onClose }: { state: NonNullable<SubDialogState>; onClo
       {state.mode === "edit" && (
         <>
           <Field label={t("subDialog.userAgent")}>
-            <Input mono value={draft.userAgent ?? ""} placeholder={t("subDialog.userAgentPlaceholder")} onChange={(e) => setDraft({ ...draft, userAgent: e.target.value })} />
+            <Input value={draft.userAgent ?? ""} placeholder={t("subDialog.userAgentPlaceholder")} onChange={(e) => setDraft({ ...draft, userAgent: e.target.value })} />
           </Field>
-          <div className="flex items-center gap-4 border-t border-line pt-4">
-            <div className="flex-1">
-              <div className="text-[13px] font-medium">{t("subDialog.autoUpdate")}</div>
-              <div className="text-[12px] text-ink-3">{t("subDialog.autoUpdateDesc")}</div>
-            </div>
+          <div className="flex items-center gap-4 px-4 pt-1" title={t("subDialog.autoUpdateDesc")}>
+            <div className="flex-1 text-[13px] text-ink">{t("subDialog.autoUpdate")}</div>
             <Switch checked={draft.autoUpdate} onChange={(v) => setDraft({ ...draft, autoUpdate: v })} label={t("subDialog.autoUpdate")} />
           </div>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 pl-4">
             <span className="text-[13px] text-ink">{t("subDialog.interval")}</span>
             <NumberInput
               label={t("subDialog.interval")}

@@ -19,7 +19,6 @@ export function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCl
       open={open}
       onClose={onClose}
       title={title}
-      className="max-w-[420px]"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} data-autofocus>

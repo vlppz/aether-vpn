@@ -23,9 +23,11 @@ export function Tooltip({ content, children, side = "bottom", delay = 500 }: Pro
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const r = el.getBoundingClientRect();
-      if (side === "top") setPos({ x: r.left + r.width / 2, y: r.top - 6 });
+      // the window is narrow: keep the bubble's centre away from the edges
+      const mid = Math.min(window.innerWidth - 56, Math.max(56, r.left + r.width / 2));
+      if (side === "top") setPos({ x: mid, y: r.top - 6 });
       else if (side === "right") setPos({ x: r.right + 8, y: r.top + r.height / 2 });
-      else setPos({ x: r.left + r.width / 2, y: r.bottom + 6 });
+      else setPos({ x: mid, y: r.bottom + 6 });
     }, delay);
   };
   const hide = () => {
@@ -52,7 +54,7 @@ export function Tooltip({ content, children, side = "bottom", delay = 500 }: Pro
       {pos &&
         createPortal(
           <div role="tooltip" className="pointer-events-none fixed z-[100] animate-[fade-in_.12s_ease-out]" style={{ left: pos.x, top: pos.y }}>
-            <div style={{ transform }} className="rounded-[5px] bg-ink px-2 py-1 text-[11.5px] whitespace-nowrap text-bg">
+            <div style={{ transform }} className="rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-bg">
               {content}
             </div>
           </div>,

@@ -193,6 +193,9 @@ pub async fn apply_settings(app: &AppHandle, settings: Settings) -> CmdResult {
             state.logs.push("warning", format!("Launch at login: {e}"));
         }
     }
+    if old.theme != settings.theme {
+        crate::sync_window_background(app);
+    }
     let status = state.engine.status();
     let _ = app.emit("status", &status);
     emit_snapshot(app);

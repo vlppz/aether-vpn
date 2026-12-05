@@ -37,7 +37,7 @@ impl Default for Settings {
         Self {
             core: CoreSettings::default(),
             theme: Theme::System,
-            accent: "#2F5FD0".into(),
+            accent: "#C2256F".into(),
             language: Language::En,
             launch_at_login: false,
             start_minimized: false,

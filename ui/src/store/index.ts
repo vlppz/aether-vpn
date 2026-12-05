@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { defaultSettings } from "../lib/defaults";
 import type { ConnectionStatus, LogLine, Platform, ServerView, Settings, Subscription, TrafficTick } from "../lib/types";
-import type { TrafficSample } from "./reducers";
+import type { PingSample, TrafficSample } from "./reducers";
 
-export type Page = "home" | "servers" | "subscriptions" | "routing" | "logs" | "settings";
-export const PAGES: Page[] = ["home", "servers", "subscriptions", "routing", "logs", "settings"];
+/** The two panels that slide over the main screen. */
+export type Sheet = "servers" | "settings";
+export type ServersTab = "servers" | "subscriptions";
+/** Screens of the settings sheet; "root" is its menu. */
+export type SettingsRoute = "root" | "routing" | "general" | "connection" | "dns" | "core" | "logs" | "about";
 
 export interface AppState {
   ready: boolean;
@@ -22,6 +25,8 @@ export interface AppState {
   status: ConnectionStatus;
   traffic: TrafficSample[];
   lastTick: TrafficTick | null;
+  /** live real delay of the active tunnel */
+  ping: PingSample[];
   logs: LogLine[];
   /** server ids with a ping in flight */
   pinging: Record<string, true>;
@@ -29,13 +34,17 @@ export interface AppState {
   refreshing: Record<string, true>;
 
   // UI-only
-  page: Page;
+  sheet: Sheet | null;
+  serversTab: ServersTab;
+  settingsRoute: SettingsRoute;
   paletteOpen: boolean;
   importOpen: boolean;
-  pickerOpen: boolean;
 }
 
 function guessPlatform(): Platform {
+  // `?platform=windows` previews another platform's chrome in the browser demo
+  const forced = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("platform");
+  if (forced === "macos" || forced === "windows" || forced === "linux") return forced;
   const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
   if (/Mac/i.test(ua)) return "macos";
   if (/Win/i.test(ua)) return "windows";
@@ -55,17 +64,29 @@ export const useApp = create<AppState>()(() => ({
   status: { state: "disconnected", mode: "proxy" },
   traffic: [],
   lastTick: null,
+  ping: [],
   logs: [],
   pinging: {},
   refreshing: {},
-  page: "home",
+  sheet: null,
+  serversTab: "servers",
+  settingsRoute: "root",
   paletteOpen: false,
   importOpen: false,
-  pickerOpen: false,
 }));
 
-export const setUi = (patch: Partial<Pick<AppState, "page" | "paletteOpen" | "importOpen" | "pickerOpen">>) =>
+export const setUi = (patch: Partial<Pick<AppState, "sheet" | "serversTab" | "settingsRoute" | "paletteOpen" | "importOpen">>) =>
   useApp.setState(patch);
+
+/** Places a shortcut or the command palette can jump to, in ⌘1–⌘6 order. */
+export const DESTINATIONS = ["home", "servers", "subscriptions", "routing", "logs", "settings"] as const;
+export type Destination = (typeof DESTINATIONS)[number];
+
+export function goTo(dest: Destination): void {
+  if (dest === "home") setUi({ sheet: null });
+  else if (dest === "servers" || dest === "subscriptions") setUi({ sheet: "servers", serversTab: dest });
+  else setUi({ sheet: "settings", settingsRoute: dest === "settings" ? "root" : dest });
+}
 
 export const selectSelectedServer = (s: AppState): ServerView | undefined =>
   s.servers.find((x) => x.id === s.selectedId);

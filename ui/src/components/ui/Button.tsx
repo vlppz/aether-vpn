@@ -14,17 +14,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-bg hover:bg-ink/88",
-  accent: "bg-accent text-accent-fg hover:bg-accent/90",
-  secondary: "border border-line-strong bg-raised text-ink hover:bg-hover",
-  ghost: "text-ink-2 hover:bg-hover hover:text-ink",
-  danger: "bg-danger text-white hover:bg-danger/90 dark:text-bg",
+  primary: "bg-accent text-accent-fg hover:brightness-110 active:brightness-95",
+  accent: "bg-accent text-accent-fg hover:brightness-110",
+  secondary: "bg-fill text-ink hover:bg-line-strong",
+  ghost: "text-ink-2 hover:bg-fill hover:text-ink",
+  danger: "bg-danger/15 text-danger hover:bg-danger/25",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-7 px-2.5 text-[12.5px] gap-1.5",
-  md: "h-8 px-3 text-[13px] gap-1.5",
-  lg: "h-10 px-4 text-[13.5px] gap-2",
+  sm: "h-8 px-3 text-[12.5px] gap-1.5",
+  md: "h-9 px-4 text-[13px] gap-1.5",
+  lg: "h-11 px-5 text-[13.5px] gap-2",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -37,8 +37,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap select-none",
-        "transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap select-none",
+        "transition-[background-color,color,filter] duration-150 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5 [&_svg]:shrink-0",
         variants[variant],
         sizes[size],
         className,
@@ -54,12 +54,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** accessible name; also shown as tooltip */
   label: string;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   tooltip?: boolean;
+  /** filled circle instead of a bare glyph */
+  filled?: boolean;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, size = "md", tooltip = true, className, children, type = "button", ...rest },
+  { label, size = "md", tooltip = true, filled, className, children, type = "button", ...rest },
   ref,
 ) {
   const btn = (
@@ -68,9 +70,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       type={type}
       aria-label={label}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink",
+        "inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-150",
         "disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
-        size === "sm" ? "size-7" : "size-8",
+        filled ? "bg-fill text-ink-2 hover:bg-line-strong hover:text-ink" : "text-ink-3 hover:bg-fill hover:text-ink",
+        size === "sm" ? "size-8" : size === "lg" ? "size-12 [&_svg]:size-[18px]" : "size-9",
         className,
       )}
       {...rest}

@@ -14,17 +14,17 @@ export function QrDialog({ serverId, onClose }: { serverId: string | null; onClo
   const t = useT();
   const server = useApp((s) => s.servers.find((x) => x.id === serverId));
   return (
-    <Dialog open={!!serverId} onClose={onClose} title={t("qr.title")} description={t("qr.hint")} className="max-w-[400px]">
+    <Dialog open={!!serverId} onClose={onClose} title={t("qr.title")}>
       {serverId && (
         <div className="flex flex-col items-center gap-4">
           {server && (
-            <div className="flex w-full items-center gap-2.5">
+            <div className="flex w-full items-center gap-2.5" title={t("qr.hint")}>
               <Flag code={server.country} size={18} />
               <span className="truncate text-ink">{stripFlag(server.name)}</span>
             </div>
           )}
           <QrContent key={serverId} id={serverId} />
-          <Button variant="secondary" className="w-full" icon={<Copy />} onClick={() => void copyServerLink(serverId)}>
+          <Button variant="primary" className="w-full" icon={<Copy />} onClick={() => void copyServerLink(serverId)}>
             {t("qr.copy")}
           </Button>
         </div>
@@ -47,7 +47,7 @@ function QrContent({ id }: { id: string }) {
 
   return (
     <>
-      <div className="relative grid aspect-square w-full max-w-[260px] place-items-center overflow-hidden rounded-md border border-line bg-white p-3">
+      <div className="relative grid aspect-square w-full max-w-[250px] place-items-center overflow-hidden rounded-[24px] bg-white p-4">
         {state.svg ? (
           <motion.img
             initial={{ opacity: 0 }}
@@ -62,11 +62,11 @@ function QrContent({ id }: { id: string }) {
         ) : state.error ? (
           <p className="text-center text-[12px] text-[#c2412d]">{state.error}</p>
         ) : (
-          <div className="size-full animate-[breathe_1.2s_ease-in-out_infinite] rounded-[4px] bg-black/5" />
+          <div className="size-full animate-[breathe_1.2s_ease-in-out_infinite] rounded-[12px] bg-black/5" />
         )}
       </div>
       {state.link && (
-        <code data-selectable className="line-clamp-2 w-full rounded-md border border-line bg-bg px-3 py-2 font-mono text-[11px] break-all text-muted">
+        <code data-selectable className="line-clamp-2 w-full rounded-[16px] bg-fill px-4 py-2.5 font-mono text-[11px] break-all text-ink-3">
           {state.link}
         </code>
       )}
