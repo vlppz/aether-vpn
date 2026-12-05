@@ -10,22 +10,25 @@ export interface HSL {
 }
 
 export interface Swatch {
-  id: "celestial" | "sage" | "brass" | "clay" | "slate" | "ink";
-  /** canonical value stored in settings (the daylight variant) */
+  id: "violet" | "pink" | "blue";
+  /** canonical value stored in settings (the light-theme variant) */
   light: string;
-  /** night-sky variant, lighter so it reads on dark surfaces */
+  /** dark-theme variant, lighter so it reads on black */
   dark: string;
 }
 
-/** Muted accents. Settings store `light`; the dark theme swaps in `dark`. */
+/** The three colours of the identity, the default first. Settings store `light`; the dark theme swaps in `dark`. */
 export const ACCENT_SWATCHES: Swatch[] = [
-  { id: "celestial", light: "#2f5fd0", dark: "#8db1ff" },
-  { id: "sage", light: "#4f7d5b", dark: "#8fc29c" },
-  { id: "brass", light: "#8c6a2c", dark: "#d6b46e" },
-  { id: "clay", light: "#a5543a", dark: "#e59a80" },
-  { id: "slate", light: "#4f596b", dark: "#a4afc2" },
-  { id: "ink", light: "#16171a", dark: "#eceae4" },
+  { id: "pink", light: "#c2256f", dark: "#ff7ab8" },
+  { id: "violet", light: "#6d3fe0", dark: "#a78bfa" },
+  { id: "blue", light: "#2459d6", dark: "#7aa7ff" },
 ];
+
+/** Presets of the previous design; a setting still holding one moves to the new default. */
+const LEGACY_ACCENTS = new Set([
+  "#2f5fd0", "#8db1ff", "#4f7d5b", "#8fc29c", "#8c6a2c", "#d6b46e",
+  "#a5543a", "#e59a80", "#4f596b", "#a4afc2", "#16171a", "#eceae4",
+]);
 
 export function parseHex(hex: string): RGB | null {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
@@ -130,11 +133,16 @@ export interface AccentVars {
   fg: string;
 }
 
-export const SURFACE = { light: "#faf9f6", dark: "#121317" } as const;
+const FG_DARK = "#0b0a12";
+const FG_LIGHT = "#ffffff";
+
+/** The surface of each theme that is hardest to read on (see index.css). */
+export const SURFACE = { light: "#f6f4ff", dark: "#15131f" } as const;
 
 /** Resolves the stored accent for the active theme, keeping text-level contrast on surfaces. */
 export function resolveAccent(stored: string, dark: boolean): AccentVars {
-  const hex = parseHex(stored) ? toHex(parseHex(stored)!) : ACCENT_SWATCHES[0].light;
+  const parsed = parseHex(stored);
+  const hex = parsed && !LEGACY_ACCENTS.has(toHex(parsed)) ? toHex(parsed) : ACCENT_SWATCHES[0].light;
   const swatch = ACCENT_SWATCHES.find((s) => s.light === hex || s.dark === hex);
   let accent: string;
   if (swatch) accent = dark ? swatch.dark : swatch.light;
@@ -143,5 +151,6 @@ export function resolveAccent(stored: string, dark: boolean): AccentVars {
     const base = dark ? adjust(hex, 0, -0.1, 0.12) : hex;
     accent = ensureContrast(base, dark ? SURFACE.dark : SURFACE.light, 4.5);
   }
-  return { accent, fg: luminance(accent) > 0.4 ? "#0b0c0f" : "#ffffff" };
+  // whichever of the two inks reads better on the fill
+  return { accent, fg: contrast(accent, FG_DARK) >= contrast(accent, FG_LIGHT) ? FG_DARK : FG_LIGHT };
 }

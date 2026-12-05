@@ -2,6 +2,8 @@
 
 use aether_core::country::flag;
 use aether_core::{RoutingPreset, TunnelMode};
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -12,9 +14,19 @@ use crate::core::{self, ConnState};
 use crate::state::AppState;
 
 const TRAY_ID: &str = "main";
+// macOS tints a monochrome template to match the menu bar; Windows and Linux
+// show the image as is, so they get coloured marks that read on any taskbar.
+#[cfg(target_os = "macos")]
 const ICON_OFF: &[u8] = include_bytes!("../icons/tray-off.png");
+#[cfg(target_os = "macos")]
 const ICON_ON: &[u8] = include_bytes!("../icons/tray-on.png");
+#[cfg(not(target_os = "macos"))]
+const ICON_OFF: &[u8] = include_bytes!("../icons/tray-off-color.png");
+#[cfg(not(target_os = "macos"))]
+const ICON_ON: &[u8] = include_bytes!("../icons/tray-on-color.png");
 const MAX_SERVERS: usize = 20;
+/// Whether the tray shows the "connected" icon. It is created with the other one.
+static ICON_ON_SHOWN: AtomicBool = AtomicBool::new(false);
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id(TRAY_ID)
@@ -145,7 +157,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 /// Rebuilds the menu and icon to reflect the current state.
 pub fn refresh(app: &AppHandle) {
-    if app.state::<AppState>().shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
+    if app.state::<AppState>().shutting_down.load(Ordering::SeqCst) {
         return;
     }
     let Some(tray) = app.tray_by_id(TRAY_ID) else { return };
@@ -154,9 +166,15 @@ pub fn refresh(app: &AppHandle) {
     }
     let state = app.state::<AppState>();
     let connected = state.engine.status().state == ConnState::Connected;
+    // This runs on every status change and snapshot, several times per connect.
+    // Replacing the image makes the menu bar item blink, so only do it when the
+    // icon really changes, and then in one call: `set_icon` alone shows the image
+    // untinted until the template flag follows (black on a dark menu bar).
+    if ICON_ON_SHOWN.swap(connected, Ordering::SeqCst) == connected {
+        return;
+    }
     if let Ok(icon) = Image::from_bytes(if connected { ICON_ON } else { ICON_OFF }) {
-        let _ = tray.set_icon(Some(icon));
-        let _ = tray.set_icon_as_template(cfg!(target_os = "macos"));
+        let _ = tray.set_icon_with_as_template(Some(icon), cfg!(target_os = "macos"));
     }
     let _ = tray.set_tooltip(Some(if connected { "Aether — connected" } else { "Aether" }));
 }

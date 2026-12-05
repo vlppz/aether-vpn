@@ -19,18 +19,17 @@ export function Switch({ checked, onChange, label, disabled, size = "md" }: Prop
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative inline-flex shrink-0 items-center rounded-full transition-colors duration-150 disabled:opacity-40",
-        sm ? "h-4 w-7" : "h-[18px] w-8",
-        checked ? "bg-accent" : "bg-ink/18 dark:bg-ink/22",
+        "relative inline-flex shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-40",
+        sm ? "h-5 w-9" : "h-6 w-[42px]",
+        checked ? "bg-accent" : "bg-line-strong",
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "absolute left-[2px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-transform duration-150 ease-out",
-          checked ? "bg-white dark:bg-bg" : "bg-white dark:bg-ink-2",
-          sm ? "size-3" : "size-[14px]",
-          checked && (sm ? "translate-x-3" : "translate-x-[14px]"),
+          "absolute left-[3px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-out",
+          sm ? "size-3.5" : "size-[18px]",
+          checked && (sm ? "translate-x-4" : "translate-x-[18px]"),
         )}
       />
     </button>

@@ -112,11 +112,16 @@ let status: ConnectionStatus = { state: "disconnected", mode: settings.core.mode
 let logs: LogLine[] = [];
 const importedLinks = new Set<string>();
 
-const platform: Platform = /Mac/i.test(navigator.userAgent)
-  ? "macos"
-  : /Win/i.test(navigator.userAgent)
-    ? "windows"
-    : "linux";
+// `?platform=windows` previews another platform's window chrome
+const forcedPlatform = new URLSearchParams(location.search).get("platform");
+const platform: Platform =
+  forcedPlatform === "macos" || forcedPlatform === "windows" || forcedPlatform === "linux"
+    ? forcedPlatform
+    : /Mac/i.test(navigator.userAgent)
+      ? "macos"
+      : /Win/i.test(navigator.userAgent)
+        ? "windows"
+        : "linux";
 
 // ---------------------------------------------------------------- helpers
 
@@ -165,6 +170,16 @@ function selected(): MockServer | undefined {
   return servers.find((s) => s.id === selectedId);
 }
 
+/** Real delay through the tunnel: a couple of round trips, so well above the bare latency. */
+function realDelay(): number {
+  return Math.round((selected()?.base ?? 80) * rand(2.2, 3.1) + rand(20, 60));
+}
+
+function emitPing() {
+  if (status.state !== "connected") return;
+  emitMock("ping", { ms: Math.random() < 0.04 ? null : realDelay() });
+}
+
 function samplePing(s: MockServer): number {
   if (s.flaky && Math.random() < 0.6) return -1;
   return Math.max(4, Math.round(s.base * rand(0.88, 1.22)));
@@ -174,14 +189,17 @@ function samplePing(s: MockServer): number {
 
 let connectToken = 0;
 let trafficTimer: ReturnType<typeof setInterval> | undefined;
+let pingTimer: ReturnType<typeof setInterval> | undefined;
 let logTimer: ReturnType<typeof setTimeout> | undefined;
 let totalUp = 0;
 let totalDown = 0;
 
 function stopSession() {
   clearInterval(trafficTimer);
+  clearInterval(pingTimer);
   clearTimeout(logTimer);
   trafficTimer = undefined;
+  pingTimer = undefined;
   logTimer = undefined;
 }
 
@@ -314,7 +332,7 @@ async function connectSequence(): Promise<void> {
   log("app", `Connecting to ${srv.name} (${srv.protocol}/${srv.transport}${srv.security !== "none" ? "+" + srv.security : ""}) in ${settings.core.mode.toUpperCase()} mode`);
   log("info", "Xray 26.1.13 (Xray, Penetrates Everything.) 4c2b7e1 (go1.25.4 darwin/arm64)");
   log("info", "[Info] infra/conf/serial: Reading config: &{Name:stdin: Format:json}");
-  await sleep(1200);
+  await sleep(2200);
   if (token !== connectToken) return;
   if (srv.broken) {
     const error = `dial tcp ${srv.address}:${srv.port}: i/o timeout`;
@@ -332,6 +350,8 @@ async function connectSequence(): Promise<void> {
   setStatus({ state: "connected", mode: settings.core.mode, serverId: srv.id, since: Date.now() });
   log("app", `Connected to ${srv.name}`);
   trafficTimer = setInterval(nextTraffic, 1000);
+  pingTimer = setInterval(emitPing, 5000);
+  setTimeout(() => token === connectToken && emitPing(), 900);
   scheduleLog();
   setTimeout(() => {
     if (token !== connectToken || status.state !== "connected") return;
@@ -621,9 +641,8 @@ const handlers: Handlers = {
   },
   test_real_delay: async () => {
     if (status.state !== "connected") throw "Not connected";
-    const s = selected();
     await sleep(rand(300, 900));
-    return Math.round((s?.base ?? 80) * rand(2.2, 3.1) + rand(20, 60));
+    return realDelay();
   },
   select_fastest: async () => {
     if (servers.every((s) => s.latency === null)) await handlers.ping_all(undefined);

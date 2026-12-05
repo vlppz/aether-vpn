@@ -7,13 +7,20 @@
     <meta name="color-scheme" content="light dark" />
     <title>Aether</title>
     <style>
-      html { background: #f3f2ee; }
-      html[data-theme="dark"] { background: #0b0c0f; }
+      /* same values as --bg in src/index.css and sync_window_background in src-tauri/src/lib.rs */
+      html { background: #f6f4ff; }
+      html[data-theme="dark"] { background: #000000; }
+      html[data-frame="floating"] { background: transparent; }
     </style>
     <script>
-      // Resolve the theme before first paint (no flash); React reconciles it with settings later.
+      // Resolve the theme and the window frame before first paint (no flash); React reconciles them later.
       (function () {
         var root = document.documentElement;
+        // Windows gets a transparent frameless window; the page draws its rounded shape.
+        // `?platform=windows` previews that in a browser.
+        var forced = new URLSearchParams(location.search).get("platform");
+        var windows = forced ? forced === "windows" : "__TAURI_INTERNALS__" in window && /Win/i.test(navigator.userAgent);
+        if (windows) root.setAttribute("data-frame", "floating");
         try {
           var pref = localStorage.getItem("aether.theme");
           var dark = pref === "dark" || ((!pref || pref === "system") && matchMedia("(prefers-color-scheme: dark)").matches);

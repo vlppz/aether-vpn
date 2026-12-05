@@ -19,12 +19,11 @@ type Item =
 interface Props {
   query: string;
   sort: ServerSort;
-  compact?: boolean;
-  /** called after a server was picked with a single click (used by the picker sheet) */
+  /** called after a server was picked, so the sheet can close */
   onPicked?: () => void;
 }
 
-export function ServerList({ query, sort, compact, onPicked }: Props) {
+export function ServerList({ query, sort, onPicked }: Props) {
   const t = useT();
   const lang = useLang();
   const servers = useApp((s) => s.servers);
@@ -62,12 +61,11 @@ export function ServerList({ query, sort, compact, onPicked }: Props) {
     return out;
   }, [servers, subscriptions, query, sort, collapsed, lang, t]);
 
-  const rowH = compact ? 52 : 56;
   // eslint-disable-next-line react-hooks/incompatible-library -- virtualizer returns stable functions; fine here
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: (i) => (items[i].type === "group" ? 40 : rowH),
+    estimateSize: (i) => (items[i].type === "group" ? 38 : 56),
     getItemKey: (i) => items[i].key,
     overscan: 8,
   });
@@ -108,7 +106,7 @@ export function ServerList({ query, sort, compact, onPicked }: Props) {
   if (items.length === 0 && query.trim()) {
     return (
       <EmptyState
-        art={<SearchX className="size-6" strokeWidth={1.25} />}
+        art={<SearchX strokeWidth={1.5} />}
         title={t("servers.noResults", { q: query.trim() })}
       />
     );
@@ -116,7 +114,7 @@ export function ServerList({ query, sort, compact, onPicked }: Props) {
 
   return (
     <>
-      <div ref={parentRef} role="listbox" aria-label={t("servers.title")} className={cn("min-h-0 flex-1 overflow-y-auto", compact ? "px-2 pb-3" : "px-2 pb-3")}>
+      <div ref={parentRef} role="listbox" aria-label={t("servers.title")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((v) => {
             const item = items[v.index];
@@ -130,7 +128,6 @@ export function ServerList({ query, sort, compact, onPicked }: Props) {
                 {item.type === "group" ? (
                   <GroupHeader
                     item={item}
-                    compact={compact}
                     refreshing={!!refreshing[item.id]}
                     onToggle={() => setCollapsed((c) => ({ ...c, [item.id]: !c[item.id] }))}
                     refreshLabel={t("servers.refreshGroup")}
@@ -142,11 +139,10 @@ export function ServerList({ query, sort, compact, onPicked }: Props) {
                       server={byId.get(item.id)!}
                       selected={item.id === selectedId}
                       pending={!!pinging[item.id]}
-                      compact={compact}
                       renaming={renamingId === item.id}
                       onSelect={onSelect}
                       onActivate={onActivate}
-                      onMenu={compact ? undefined : onMenu}
+                      onMenu={onMenu}
                       onRename={onRename}
                     />
                   </div>
@@ -165,14 +161,12 @@ export function ServerList({ query, sort, compact, onPicked }: Props) {
 
 function GroupHeader({
   item,
-  compact,
   refreshing,
   onToggle,
   refreshLabel,
   toggleLabel,
 }: {
   item: Extract<Item, { type: "group" }>;
-  compact?: boolean;
   refreshing: boolean;
   onToggle: () => void;
   refreshLabel: string;
@@ -186,20 +180,19 @@ function GroupHeader({
           onClick={onToggle}
           aria-expanded={!item.collapsed}
           aria-label={`${item.name} — ${toggleLabel}`}
-          className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left transition-colors hover:text-ink [&:hover_.label]:text-ink-2"
+          className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-full px-2 text-left transition-colors hover:text-ink [&:hover_.label]:text-ink-2"
         >
           <ChevronRight className={cn("size-3 shrink-0 text-ink-3 transition-transform duration-150", !item.collapsed && "rotate-90")} aria-hidden />
           <span className="label truncate">{item.name}</span>
-          <span className="tabular font-mono text-[11px] text-ink-3">{item.count}</span>
-          <span className="ml-2 h-px flex-1 bg-line" aria-hidden />
+          <span className="tabular text-[11px] text-ink-3">{item.count}</span>
         </button>
-        {item.isSub && !compact && (
+        {item.isSub && (
           <button
             type="button"
             aria-label={refreshLabel}
             title={refreshLabel}
             onClick={() => void refreshSubscription(item.id)}
-            className="grid size-7 place-items-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+            className="grid size-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
           >
             <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} strokeWidth={1.5} />
           </button>

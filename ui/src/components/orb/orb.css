@@ -1,0 +1,160 @@
+/* The orb's stage: the light on the wall, the invisible button over the sphere,
+   and the shockwave of a burst.
+   Ported from Prism by vlppz — https://github.com/vlppz/prism, ui/src/style.css
+   at commit 7f94d7c, MIT License. Sizes are scaled from its 232 px sphere to
+   ours through --orb; state comes from data attributes set by Orb.tsx. */
+
+.orb {
+  --orb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  flex: none;
+  width: var(--orb);
+  height: var(--orb);
+}
+
+/* ambient light the orb throws on the wall behind it */
+.orb-wall {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--orb) * 640 / 232);
+  height: calc(var(--orb) * 640 / 232);
+  margin: calc(var(--orb) * -320 / 232) 0 0 calc(var(--orb) * -320 / 232);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(160, 107, 255, 0.2), rgba(93, 125, 255, 0.07) 46%, transparent 74%);
+  opacity: 0;
+  transition: opacity 1.8s var(--orb-ease);
+}
+.orb[data-state="connecting"] .orb-wall {
+  opacity: 0.4;
+}
+.orb[data-state="connected"] .orb-wall {
+  opacity: 1;
+}
+
+.orb-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* the actual button: an invisible disc exactly over the sphere */
+.orb-power {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  outline: none;
+}
+.orb-power::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.orb-power:focus-visible::after {
+  opacity: 1;
+}
+/* hold to charge (Orb.tsx): the burst sends rings of split light across the whole window */
+.orb-shock,
+.orb-shock-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 20;
+}
+.orb-shock {
+  background: conic-gradient(#ff4d6d, #ffb347, #fff27a, #5dffa8, #4dd2ff, #6f7bff, #c86bff, #ff4d6d);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 93%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 93%, transparent 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: orb-shock 1.15s cubic-bezier(0.12, 0.7, 0.25, 1) forwards;
+}
+.orb-shock-late {
+  animation-duration: 1.5s;
+  animation-delay: 0.14s;
+}
+.orb-shock-glow {
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(190, 140, 255, 0.22) 45%, transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: orb-shock-glow 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes orb-shock {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.95) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(6.5) rotate(70deg);
+  }
+}
+@keyframes orb-shock-glow {
+  0% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+
+/* ---------- light theme: softer on paper ---------- */
+
+.orb[data-light] .orb-wall {
+  background: radial-gradient(closest-side, rgba(160, 107, 255, 0.16), rgba(93, 125, 255, 0.05) 46%, transparent 74%);
+}
+.orb[data-light] .orb-power::after {
+  border-color: rgba(20, 20, 40, 0.4);
+}
+.orb[data-light] .orb-shock,
+.orb[data-light] .orb-shock-glow {
+  mix-blend-mode: normal;
+}
+.orb[data-light] .orb-shock-glow {
+  background: radial-gradient(closest-side, rgba(200, 160, 255, 0.4), rgba(120, 160, 255, 0.14) 45%, transparent 72%);
+}
+
+/* ---------- WebGL unavailable: a CSS ring stands in ---------- */
+
+.orb[data-nogl] .orb-canvas {
+  display: none;
+}
+.orb[data-nogl] .orb-power {
+  background: radial-gradient(circle at 50% 40%, #121218, #060608 70%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+  transition: box-shadow 0.8s var(--orb-ease);
+}
+.orb[data-nogl][data-light] .orb-power {
+  background: radial-gradient(circle at 50% 40%, #ffffff, #e6e6ee 70%);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 20px 50px rgba(40, 30, 90, 0.12);
+}
+.orb[data-nogl][data-state="connected"] .orb-power {
+  box-shadow:
+    0 0 0 1.5px #c9a4ff,
+    0 0 60px rgba(160, 107, 255, 0.5),
+    inset 0 0 50px rgba(93, 125, 255, 0.35);
+}
+.orb[data-nogl][data-state="connecting"] .orb-power {
+  box-shadow:
+    0 0 0 1px #c9a4ff,
+    0 0 30px rgba(160, 107, 255, 0.3);
+}
+.orb[data-nogl][data-failed] .orb-power {
+  box-shadow:
+    0 0 0 1px #ff9a4d,
+    0 0 40px rgba(255, 154, 77, 0.3);
+}

@@ -168,7 +168,6 @@ fn install_app_menu(app: &AppHandle) -> tauri::Result<()> {
         true,
         &[
             &PredefinedMenuItem::minimize(app, None)?,
-            &PredefinedMenuItem::maximize(app, None)?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::close_window(app, None)?,
         ],
@@ -187,6 +186,26 @@ fn install_app_menu(app: &AppHandle) -> tauri::Result<()> {
         _ => {}
     });
     Ok(())
+}
+
+/// Paints the native window behind the webview in the active theme's `--bg`
+/// (ui/src/index.css), so nothing flashes before the page has drawn. Windows
+/// has a transparent window with the shape drawn by the UI, so nothing to do there.
+pub fn sync_window_background(app: &AppHandle) {
+    #[cfg(not(windows))]
+    if let Some(w) = app.get_webview_window("main") {
+        use crate::settings::Theme;
+        let theme = app.state::<AppState>().store.read().unwrap().settings.theme;
+        let dark = match theme {
+            Theme::Dark => true,
+            Theme::Light => false,
+            Theme::System => !matches!(w.theme(), Ok(tauri::Theme::Light)),
+        };
+        let bg = if dark { tauri::window::Color(0, 0, 0, 255) } else { tauri::window::Color(0xf6, 0xf4, 0xff, 255) };
+        let _ = w.set_background_color(Some(bg));
+    }
+    #[cfg(windows)]
+    let _ = app;
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -240,6 +259,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(debug_assertions)]
     e2e_hook(handle.clone());
 
+    sync_window_background(&handle);
     if start_hidden {
         tray::hide_main_window(&handle); // menu bar only, no Dock icon
     } else {
@@ -277,6 +297,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(setup)
         .on_window_event(|window, event| {
+            if let WindowEvent::ThemeChanged(_) = event {
+                sync_window_background(window.app_handle());
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle();
                 let to_tray = app.state::<AppState>().store.read().unwrap().settings.close_to_tray;
@@ -330,4 +353,28 @@ pub fn run() {
         RunEvent::Reopen { .. } => tray::show_main_window(app),
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    fn main_window(config: &str) -> Value {
+        serde_json::from_str::<Value>(config).unwrap()["app"]["windows"][0].clone()
+    }
+
+    /// `tauri.windows.conf.json` replaces the whole `app.windows` array when it
+    /// is merged, so its entry has to repeat everything it shares with the base.
+    #[test]
+    fn windows_window_entry_matches_base() {
+        let base = main_window(include_str!("../tauri.conf.json"));
+        let win = main_window(include_str!("../tauri.windows.conf.json"));
+        for key in ["label", "title", "width", "height", "resizable", "maximizable", "center", "visible", "dragDropEnabled"] {
+            assert_eq!(base[key], win[key], "`{key}` differs between the two window entries");
+        }
+        // the frameless, transparent shell the UI draws its rounded shape into
+        let parsed: tauri::utils::config::WindowConfig = serde_json::from_value(win).expect("valid window config");
+        assert!(parsed.transparent && !parsed.decorations && !parsed.shadow);
+        assert!(!parsed.resizable && !parsed.maximizable);
+    }
 }

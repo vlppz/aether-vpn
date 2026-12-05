@@ -4,7 +4,7 @@ import { setUi, useApp } from "../store";
 import { importClipboard, importText } from "../store/actions";
 import { useT } from "../i18n";
 import { Dialog } from "./ui/Dialog";
-import { Button } from "./ui/Button";
+import { Button, IconButton } from "./ui/Button";
 import { Textarea } from "./ui/Input";
 
 const SCHEMES = ["vless", "vmess", "trojan", "ss", "hysteria2", "socks", "https", "json"];
@@ -14,7 +14,7 @@ export function ImportDialog() {
   const open = useApp((s) => s.importOpen);
   const close = () => setUi({ importOpen: false });
   return (
-    <Dialog open={open} onClose={close} title={t("import.title")} description={t("import.subtitle")} className="max-w-[560px]">
+    <Dialog open={open} onClose={close} title={t("import.title")}>
       {open && <ImportForm onDone={close} />}
     </Dialog>
   );
@@ -35,11 +35,13 @@ function ImportForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="relative">
         <Textarea
-          mono
-          rows={8}
+          rows={7}
+          data-autofocus
+          aria-label={t("import.subtitle")}
+          title={t("import.subtitle")}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("import.placeholder")}
@@ -50,21 +52,18 @@ function ImportForm({ onDone }: { onDone: () => void }) {
             }
           }}
         />
-        {lines > 0 && <span className="tabular absolute right-3 bottom-2.5 font-mono text-[11px] text-ink-3">{lines}</span>}
+        {lines > 0 && <span className="tabular absolute right-4 bottom-3 text-[11px] text-ink-3">{lines}</span>}
       </div>
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="label mr-1">{t("import.supported")}</span>
+      <div className="flex flex-wrap gap-x-2 gap-y-0.5 px-1 text-[11px] text-ink-3" aria-label={t("import.supported")}>
         {SCHEMES.map((s) => (
-          <span key={s} className="font-mono text-[11.5px] text-ink-2">
-            {s}
-          </span>
+          <span key={s}>{s}</span>
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          icon={<ClipboardPaste />}
-          loading={busy === "clip"}
+      <div className="flex items-center gap-1">
+        <IconButton
+          label={t("import.fromClipboard")}
+          filled
+          disabled={busy === "clip"}
           onClick={async () => {
             setBusy("clip");
             const ok = await importClipboard();
@@ -72,11 +71,11 @@ function ImportForm({ onDone }: { onDone: () => void }) {
             if (ok) onDone();
           }}
         >
-          {t("import.fromClipboard")}
-        </Button>
-        <Button variant="ghost" icon={<FileText />} onClick={() => fileRef.current?.click()}>
-          {t("import.fromFile")}
-        </Button>
+          <ClipboardPaste />
+        </IconButton>
+        <IconButton label={t("import.fromFile")} filled onClick={() => fileRef.current?.click()}>
+          <FileText />
+        </IconButton>
         <input
           ref={fileRef}
           type="file"

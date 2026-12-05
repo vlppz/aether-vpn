@@ -1,7 +1,8 @@
 //! Connection engine: owns the running Xray (local or via the TUN helper),
-//! the system proxy, the stats poller, and the connection state machine
+//! the system proxy, the stats and ping pollers, and the connection state machine
 //! `Disconnected → Connecting → Connected → Disconnecting`.
 
+pub mod ping;
 pub mod process;
 pub mod stats;
 pub mod tun;
@@ -183,6 +184,7 @@ pub async fn connect(app: &AppHandle) -> Result<()> {
             state.logs.app("Connected");
             inner.tasks.push(stats::spawn(app.clone(), core.metrics_port));
             inner.tasks.push(spawn_geo(app.clone(), core.socks_port));
+            inner.tasks.push(ping::spawn(app.clone(), core.socks_port));
             Ok(())
         }
         Err(e) => {

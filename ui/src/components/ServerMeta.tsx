@@ -11,5 +11,5 @@ function serverMetaParts(s: Pick<ServerView, "protocol" | "transport" | "securit
 }
 
 export function ServerMeta({ server, className }: { server: Pick<ServerView, "protocol" | "transport" | "security">; className?: string }) {
-  return <span className={cn("truncate text-[10.5px] font-medium tracking-[0.06em] text-ink-3 uppercase", className)}>{serverMetaParts(server).join(" · ")}</span>;
+  return <span className={cn("truncate text-[10.5px] font-medium tracking-[0.02em] text-ink-3 uppercase", className)}>{serverMetaParts(server).join(" · ")}</span>;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogLine, ServerView, Subscription } from "../lib/types";
-import { appendLogs, fastestServer, filterServers, groupServers, MANUAL_GROUP, mergeLatency, pushSample, sortServers } from "./reducers";
+import { appendLogs, fastestServer, filterServers, groupServers, MANUAL_GROUP, mergeLatency, pushPing, pushSample, sortServers } from "./reducers";
 
 const srv = (id: string, latency: number | null, extra: Partial<ServerView> = {}): ServerView => ({
   id,
@@ -97,5 +97,20 @@ describe("sorting & grouping", () => {
     expect(filterServers(servers, "japan", name).map((s) => s.id)).toEqual(["Tokyo"]);
     expect(filterServers(servers, "hy2", name).map((s) => s.id)).toEqual(["Tokyo"]);
     expect(filterServers(servers, "", name)).toHaveLength(2);
+  });
+});
+
+describe("pushPing (live ping ring buffer)", () => {
+  it("keeps the newest samples and marks failed probes", () => {
+    let buf = pushPing([], 41.6, 1);
+    buf = pushPing(buf, null, 2);
+    buf = pushPing(buf, -1, 3);
+    expect(buf).toEqual([
+      { t: 1, ms: 42 },
+      { t: 2, ms: null },
+      { t: 3, ms: null },
+    ]);
+    for (let i = 4; i <= 10; i++) buf = pushPing(buf, i, i, 3);
+    expect(buf.map((p) => p.t)).toEqual([8, 9, 10]);
   });
 });

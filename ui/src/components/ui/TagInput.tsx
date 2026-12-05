@@ -25,8 +25,8 @@ export function TagInput({ values, onChange, placeholder, label, className }: Pr
   return (
     <div
       className={cn(
-        "flex min-h-8 flex-wrap items-center gap-1 rounded-md border border-line-strong bg-raised px-1 py-[3px] transition-colors",
-        "focus-within:border-accent hover:border-ink-3/60",
+        "flex min-h-9 flex-wrap items-center gap-1 rounded-[18px] bg-fill px-1.5 py-1.5 transition-shadow",
+        "focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]",
         className,
       )}
     >
@@ -39,14 +39,14 @@ export function TagInput({ values, onChange, placeholder, label, className }: Pr
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.12 }}
-            className="inline-flex h-[22px] max-w-full items-center gap-0.5 rounded-[4px] border border-line bg-bg pr-0.5 pl-1.5 font-mono text-[11.5px] text-ink"
+            className="inline-flex h-6 max-w-full items-center gap-0.5 rounded-full bg-line-strong pr-0.5 pl-2.5 text-[11.5px] text-ink"
           >
             <span className="truncate">{v}</span>
             <button
               type="button"
               aria-label={t("tag.remove", { v })}
               onClick={() => onChange(values.filter((x) => x !== v))}
-              className="grid size-[18px] place-items-center rounded-[3px] text-ink-3 hover:bg-hover hover:text-danger"
+              className="grid size-5 place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-danger"
             >
               <X className="size-3" />
             </button>
@@ -79,7 +79,7 @@ export function TagInput({ values, onChange, placeholder, label, className }: Pr
             add(text);
           }
         }}
-        className="h-[22px] min-w-24 flex-1 bg-transparent px-1.5 font-mono text-[12px] text-ink outline-none placeholder:font-sans placeholder:text-ink-3"
+        className="h-6 min-w-24 flex-1 bg-transparent px-2 text-[12px] text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
       />
     </div>
   );

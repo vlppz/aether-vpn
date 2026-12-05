@@ -18,10 +18,12 @@ interface Props<T extends string> {
   label: string;
   size?: "sm" | "md";
   disabled?: boolean;
+  /** stretch to the container, segments sharing the width equally */
+  block?: boolean;
   className?: string;
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label, size = "md", disabled, className }: Props<T>) {
+export function Segmented<T extends string>({ value, options, onChange, label, size = "md", disabled, block, className }: Props<T>) {
   const id = useId();
   const move = (dir: 1 | -1) => {
     const i = options.findIndex((o) => o.value === value);
@@ -41,7 +43,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
           move(-1);
         }
       }}
-      className={cn("relative inline-flex items-center rounded-md border border-line bg-bg/60 p-0.5", disabled && "pointer-events-none opacity-50", className)}
+      className={cn("relative items-center rounded-full bg-fill p-1", block ? "flex w-full" : "inline-flex", disabled && "pointer-events-none opacity-50", className)}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -55,8 +57,9 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative z-0 inline-flex items-center justify-center gap-1.5 rounded-[5px] font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:size-3.5",
-              size === "sm" ? "h-6 px-2 text-[12px]" : "h-7 px-3 text-[12.5px]",
+              "relative z-0 inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:size-3.5",
+              size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3.5 text-[12.5px]",
+              block && "flex-1",
               active ? "text-ink" : "text-ink-3 hover:text-ink-2",
             )}
           >
@@ -64,13 +67,13 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
               <motion.span
                 layoutId={`seg-${id}`}
                 aria-hidden
-                className="absolute inset-0 -z-10 rounded-[5px] border border-line-strong bg-raised shadow-[0_1px_1px_rgb(0_0_0/0.04)]"
-                transition={{ type: "tween", duration: 0.16, ease: "easeOut" }}
+                className="absolute inset-0 -z-10 rounded-full bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.18)] dark:bg-line-strong dark:shadow-none"
+                transition={{ type: "spring", stiffness: 520, damping: 38 }}
               />
             )}
-            {o.dot && <span aria-hidden className="size-1.5 rounded-full" style={{ background: o.dot, opacity: active ? 1 : 0.55 }} />}
+            {o.dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: o.dot, opacity: active ? 1 : 0.55 }} />}
             {o.icon}
-            {o.label}
+            <span className="truncate">{o.label}</span>
           </button>
         );
       })}

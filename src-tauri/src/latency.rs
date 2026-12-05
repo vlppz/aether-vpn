@@ -20,6 +20,8 @@ use crate::paths::write_atomic;
 
 pub const TEST_URL: &str = "https://www.gstatic.com/generate_204";
 const TIMEOUT: Duration = Duration::from_secs(6);
+/// Shorter than the live probe interval, so probes never overlap.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 const CONCURRENCY: usize = 16;
 
 fn free_port() -> Result<u16> {
@@ -60,6 +62,21 @@ pub async fn measure(socks_port: u16) -> Result<u64> {
         Ok(r) if r.status().is_success() || r.status().as_u16() == 204 => Ok(start.elapsed().as_millis() as u64),
         _ => Ok(first),
     }
+}
+
+/// Keep-alive client for repeated probes through one SOCKS port (see `core::ping`).
+pub fn probe_client(socks_port: u16) -> Result<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .proxy(reqwest::Proxy::all(format!("socks5h://127.0.0.1:{socks_port}"))?)
+        .timeout(PROBE_TIMEOUT)
+        .build()?)
+}
+
+/// Times a single GET on an existing client; returns milliseconds.
+pub async fn probe(client: &reqwest::Client) -> Result<u64> {
+    let start = Instant::now();
+    client.get(TEST_URL).send().await?.error_for_status()?;
+    Ok(start.elapsed().as_millis() as u64)
 }
 
 pub type Reporter = Arc<dyn Fn(&str, i64) + Send + Sync>;

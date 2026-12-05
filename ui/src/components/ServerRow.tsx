@@ -12,7 +12,6 @@ interface Props {
   server: ServerView;
   selected: boolean;
   pending: boolean;
-  compact?: boolean;
   renaming?: boolean;
   onSelect: (id: string) => void;
   onActivate: (id: string) => void;
@@ -20,7 +19,7 @@ interface Props {
   onRename?: (id: string, name: string | null) => void;
 }
 
-export const ServerRow = memo(function ServerRow({ server, selected, pending, compact, renaming, onSelect, onActivate, onMenu, onRename }: Props) {
+export const ServerRow = memo(function ServerRow({ server, selected, pending, renaming, onSelect, onActivate, onMenu, onRename }: Props) {
   const t = useT();
   return (
     <div
@@ -38,7 +37,7 @@ export const ServerRow = memo(function ServerRow({ server, selected, pending, co
         } else if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {
           e.preventDefault();
           const r = e.currentTarget.getBoundingClientRect();
-          onMenu?.(server.id, { x: r.right - 220, y: r.bottom - 6 });
+          onMenu?.(server.id, { x: r.right - 8, y: r.bottom - 6 });
         }
       }}
       onContextMenu={
@@ -50,29 +49,23 @@ export const ServerRow = memo(function ServerRow({ server, selected, pending, co
           : undefined
       }
       className={cn(
-        "group relative flex h-full cursor-pointer items-center gap-3 rounded-md px-3 transition-colors duration-100 focus-visible:outline-offset-[-1px]",
-        selected ? "bg-raised shadow-[inset_0_0_0_1px_var(--line-strong)]" : "hover:bg-hover",
+        "group relative flex h-full cursor-pointer items-center gap-3 rounded-[18px] pr-1.5 pl-4 transition-colors duration-100 focus-visible:outline-offset-[-2px]",
+        selected ? "bg-fill" : "hover:bg-hover",
       )}
     >
-      {selected && <span aria-hidden className="absolute top-2.5 bottom-2.5 left-0 w-[2px] rounded-full bg-accent" />}
-      <Flag code={server.country} size={compact ? 17 : 18} />
+      {selected && <span aria-hidden className="absolute top-3.5 bottom-3.5 left-1.5 w-[3px] rounded-full bg-accent" />}
+      <Flag code={server.country} size={18} />
       <div className="min-w-0 flex-1">
         {renaming && onRename ? (
           <RenameField initial={server.name} onDone={(name) => onRename(server.id, name)} label={t("servers.renameLabel")} />
         ) : (
           <div className={cn("truncate text-[13.5px]", selected ? "font-medium text-ink" : "text-ink")}>{stripFlag(server.name)}</div>
         )}
-        <div className="mt-0.5 flex min-w-0 items-baseline gap-2">
+        <div className="mt-0.5 flex min-w-0" title={server.address ? `${server.address}${server.port ? `:${server.port}` : ""}` : undefined}>
           <ServerMeta server={server} />
-          {!compact && server.address && (
-            <span className="truncate font-mono text-[11px] text-ink-3/80">
-              {server.address}
-              {server.port ? `:${server.port}` : ""}
-            </span>
-          )}
         </div>
       </div>
-      <Latency latency={server.latency} pending={pending} className="w-[72px]" />
+      <Latency latency={server.latency} pending={pending} />
       {onMenu && (
         <button
           type="button"
@@ -80,10 +73,10 @@ export const ServerRow = memo(function ServerRow({ server, selected, pending, co
           onClick={(e) => {
             e.stopPropagation();
             const r = e.currentTarget.getBoundingClientRect();
-            onMenu(server.id, { x: r.right - 216, y: r.bottom + 4 });
+            onMenu(server.id, { x: r.right, y: r.bottom + 4 });
           }}
           onDoubleClick={(e) => e.stopPropagation()}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-line-strong hover:text-ink"
         >
           <EllipsisVertical className="size-4" />
         </button>
@@ -116,7 +109,7 @@ function RenameField({ initial, onDone, label }: { initial: string; onDone: (nam
         if (e.key === "Escape") finish(null);
       }}
       onBlur={() => finish(result())}
-      className="h-6 w-full rounded-[5px] border border-accent bg-raised px-1.5 text-[13.5px] text-ink outline-none"
+      className="h-6 w-full rounded-full bg-raised px-2.5 text-[13.5px] text-ink shadow-[inset_0_0_0_1.5px_var(--accent)] outline-none focus-visible:outline-none"
     />
   );
 }
