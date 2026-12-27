@@ -5,7 +5,8 @@
 //!
 //! Hardening:
 //! * it only ever executes the `xray` binary that sits next to itself
-//!   (for the daemon: a root-owned copy in /Library/PrivilegedHelperTools);
+//!   (for the daemon: a root-owned copy in `/Library/PrivilegedHelperTools` or
+//!   `/usr/lib/aether-vpn`);
 //! * the config is copied into a private temp file and any log file paths
 //!   are stripped, so a crafted config cannot make root write arbitrary files;
 //! * a session lives exactly as long as its IPC connection to the GUI;
@@ -14,11 +15,11 @@
 //! Modes:
 //! * one-shot, spawned per connection through osascript / pkexec / UAC:
 //!   `aether-helper --ipc <socket> --token-file <path> --config <path> --assets <dir> --state-dir <dir> [--ipv6 1]`
-//! * macOS launchd daemon (no password per connect):
+//! * macOS launchd / Linux systemd daemon (no password per connect):
 //!   `aether-helper daemon --uid <uid>`, set up by `aether-helper install --uid <uid>`
 //!   and removed by `aether-helper uninstall`.
 
-#[cfg(unix)]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod daemon;
 mod dns;
 mod net;
@@ -83,11 +84,11 @@ async fn main() {
 async fn run() -> Result<()> {
     let mut argv = std::env::args().skip(1).peekable();
     match argv.peek().map(String::as_str) {
-        #[cfg(unix)]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         Some("daemon") => return daemon::serve(daemon::uid_arg(argv.skip(1))?).await,
-        #[cfg(unix)]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         Some("install") => return daemon::install(daemon::uid_arg(argv.skip(1))?),
-        #[cfg(unix)]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         Some("uninstall") => return daemon::uninstall(),
         _ => {}
     }

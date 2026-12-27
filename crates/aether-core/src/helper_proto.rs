@@ -7,20 +7,33 @@
 //! crashed GUI never leaves a root process or hijacked routes behind.
 
 //!
-//! On macOS the helper can also run as a launchd daemon (installed once with
-//! a single password prompt). Then the roles flip: the daemon owns a
-//! root-created socket in `/var/run`, checks the connecting user's uid, greets
-//! with [`HelperMsg::Daemon`] and waits for [`AppMsg::Start`].
+//! On macOS and Linux the helper can also run as a system daemon (launchd /
+//! systemd, installed once with a single password prompt). Then the roles
+//! flip: the daemon owns a root-created socket in `/var/run` (or `/run`),
+//! checks the connecting user's uid, greets with [`HelperMsg::Daemon`] and
+//! waits for [`AppMsg::Start`].
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Socket of the macOS launchd daemon (created by root, so it can't be spoofed).
+/// Socket of the daemon (created by root, so it can't be spoofed).
+#[cfg(target_os = "linux")]
+pub const DAEMON_SOCKET: &str = "/run/app.aether.vpn.helper.sock";
+#[cfg(not(target_os = "linux"))]
 pub const DAEMON_SOCKET: &str = "/var/run/app.aether.vpn.helper.sock";
 /// Where the daemon's root-owned binaries live.
+#[cfg(target_os = "linux")]
+pub const DAEMON_DIR: &str = "/usr/lib/aether-vpn";
+#[cfg(not(target_os = "linux"))]
 pub const DAEMON_DIR: &str = "/Library/PrivilegedHelperTools/app.aether.vpn";
+#[cfg(not(target_os = "linux"))]
 pub const DAEMON_LABEL: &str = "app.aether.vpn.helper";
+#[cfg(target_os = "linux")]
+pub const DAEMON_LABEL: &str = "aether-helper.service";
+#[cfg(target_os = "macos")]
 pub const DAEMON_PLIST: &str = "/Library/LaunchDaemons/app.aether.vpn.helper.plist";
+#[cfg(target_os = "linux")]
+pub const DAEMON_UNIT: &str = "/etc/systemd/system/aether-helper.service";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]

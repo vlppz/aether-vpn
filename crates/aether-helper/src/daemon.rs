@@ -1,17 +1,19 @@
-//! Long-running privileged service (macOS launchd daemon), so TUN mode does
-//! not ask for the administrator password on every connect.
+//! Long-running privileged service (macOS launchd daemon / Linux systemd
+//! service), so TUN mode does not ask for the administrator password on every
+//! connect.
 //!
 //! `install` (run once, elevated) copies this helper and Xray into a
-//! root-owned directory and registers a launchd daemon. The daemon listens
-//! on a socket in `/var/run` (only root can create files there, so it cannot
-//! be spoofed), serves only the uid that installed it, and runs one session
-//! per connection — the session ends when the app disconnects or quits.
+//! root-owned directory and registers the service. The daemon listens on a
+//! socket in `/var/run` or `/run` (only root can create files there, so it
+//! cannot be spoofed), serves only the uid that installed it, and runs one
+//! session per connection — the session ends when the app disconnects or
+//! quits.
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::Duration;
 
-use aether_core::helper_proto::{AppMsg, HelperMsg, DAEMON_DIR, DAEMON_LABEL, DAEMON_PLIST, DAEMON_SOCKET};
+use aether_core::helper_proto::{AppMsg, HelperMsg, DAEMON_DIR, DAEMON_SOCKET};
 use anyhow::{bail, Context, Result};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
@@ -19,7 +21,10 @@ use tokio::net::{UnixListener, UnixStream};
 use crate::dns;
 use crate::session::{send, supervise, Params};
 
+#[cfg(target_os = "macos")]
 const STATE_DIR: &str = "/Library/Application Support/app.aether.vpn.helper";
+#[cfg(target_os = "linux")]
+const STATE_DIR: &str = "/var/lib/aether-vpn/helper";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub fn uid_arg(mut args: impl Iterator<Item = String>) -> Result<u32> {
@@ -40,6 +45,7 @@ fn require_root() -> Result<()> {
 pub async fn serve(uid: u32) -> Result<()> {
     require_root()?;
     std::fs::create_dir_all(STATE_DIR)?;
+    make_root_owned(Path::new(STATE_DIR), 0o700)?;
     // A previous instance may have been killed mid-session.
     dns::restore_stale(Path::new(STATE_DIR));
 
@@ -99,7 +105,7 @@ async fn handle(stream: UnixStream) -> Result<()> {
 fn make_root_owned(path: &Path, mode: u32) -> Result<()> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(path.as_os_str().as_bytes())?;
-    // SAFETY: valid NUL-terminated path; uid/gid 0 = root:wheel.
+    // SAFETY: valid NUL-terminated path; uid/gid 0 = root.
     if unsafe { libc::chown(c.as_ptr(), 0, 0) } != 0 {
         bail!("chown {}: {}", path.display(), std::io::Error::last_os_error());
     }
@@ -107,6 +113,7 @@ fn make_root_owned(path: &Path, mode: u32) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
 fn launchctl(args: &[&str]) -> Result<()> {
     let out = std::process::Command::new("/bin/launchctl").args(args).output()?;
     if !out.status.success() {
@@ -115,7 +122,9 @@ fn launchctl(args: &[&str]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
 fn plist(uid: u32) -> String {
+    use aether_core::helper_proto::DAEMON_LABEL;
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -138,11 +147,44 @@ fn plist(uid: u32) -> String {
     )
 }
 
+#[cfg(target_os = "linux")]
+fn systemd_unit(uid: u32) -> String {
+    format!(
+        r#"[Unit]
+Description=Aether VPN privileged helper
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart={DAEMON_DIR}/aether-helper daemon --uid {uid}
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
+"#
+    )
+}
+
+#[cfg(target_os = "linux")]
+fn systemctl(args: &[&str]) -> Result<()> {
+    let out = std::process::Command::new("systemctl")
+        .args(args)
+        .output()
+        .with_context(|| format!("running systemctl {}", args.join(" ")))?;
+    if !out.status.success() {
+        bail!(
+            "systemctl {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    Ok(())
+}
+
 /// Copies helper + Xray into a root-owned directory and (re)starts the daemon.
 pub fn install(uid: u32) -> Result<()> {
-    if !cfg!(target_os = "macos") {
-        bail!("the background service is only available on macOS");
-    }
     require_root()?;
     let exe = std::env::current_exe()?.canonicalize()?;
     let src = exe.parent().context("helper has no parent directory")?;
@@ -158,29 +200,69 @@ pub fn install(uid: u32) -> Result<()> {
         make_root_owned(&tmp, 0o755)?;
         std::fs::rename(&tmp, dir.join(name))?;
     }
-    std::fs::write(DAEMON_PLIST, plist(uid))?;
-    make_root_owned(Path::new(DAEMON_PLIST), 0o644)?;
 
-    let _ = launchctl(&["bootout", &format!("system/{DAEMON_LABEL}")]);
-    // bootout is asynchronous; retry bootstrap briefly
-    let mut last = Ok(());
-    for _ in 0..20 {
-        last = launchctl(&["bootstrap", "system", DAEMON_PLIST]);
-        if last.is_ok() {
-            break;
+    #[cfg(target_os = "macos")]
+    {
+        use aether_core::helper_proto::{DAEMON_LABEL, DAEMON_PLIST};
+        std::fs::write(DAEMON_PLIST, plist(uid))?;
+        make_root_owned(Path::new(DAEMON_PLIST), 0o644)?;
+
+        let _ = launchctl(&["bootout", &format!("system/{DAEMON_LABEL}")]);
+        // bootout is asynchronous; retry bootstrap briefly
+        let mut last = Ok(());
+        for _ in 0..20 {
+            last = launchctl(&["bootstrap", "system", DAEMON_PLIST]);
+            if last.is_ok() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(250));
         }
-        std::thread::sleep(Duration::from_millis(250));
+        last
     }
-    last
+
+    #[cfg(target_os = "linux")]
+    {
+        use aether_core::helper_proto::{DAEMON_LABEL, DAEMON_UNIT};
+        let tmp = format!("{DAEMON_UNIT}.new");
+        std::fs::write(&tmp, systemd_unit(uid))?;
+        make_root_owned(Path::new(&tmp), 0o644)?;
+        std::fs::rename(&tmp, DAEMON_UNIT)?;
+
+        systemctl(&["daemon-reload"])?;
+        systemctl(&["enable", DAEMON_LABEL])?;
+        systemctl(&["restart", DAEMON_LABEL])?;
+        Ok(())
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        bail!("the background service is only available on macOS and Linux")
+    }
 }
 
 pub fn uninstall() -> Result<()> {
     require_root()?;
-    let _ = launchctl(&["bootout", &format!("system/{DAEMON_LABEL}")]);
-    let _ = std::fs::remove_file(DAEMON_PLIST);
+
+    #[cfg(target_os = "macos")]
+    {
+        use aether_core::helper_proto::{DAEMON_LABEL, DAEMON_PLIST};
+        let _ = launchctl(&["bootout", &format!("system/{DAEMON_LABEL}")]);
+        let _ = std::fs::remove_file(DAEMON_PLIST);
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        use aether_core::helper_proto::{DAEMON_LABEL, DAEMON_UNIT};
+        let _ = systemctl(&["disable", "--now", DAEMON_LABEL]);
+        let _ = std::fs::remove_file(DAEMON_UNIT);
+        let _ = systemctl(&["daemon-reload"]);
+    }
+
     let _ = std::fs::remove_file(DAEMON_SOCKET);
     let _ = std::fs::remove_dir_all(DAEMON_DIR);
     let _ = std::fs::remove_dir_all(STATE_DIR);
+    #[cfg(target_os = "linux")]
+    let _ = std::fs::remove_dir("/var/lib/aether-vpn");
     Ok(())
 }
 
@@ -188,11 +270,20 @@ pub fn uninstall() -> Result<()> {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn plist_runs_root_owned_copy() {
         let p = plist(501);
         assert!(p.contains("<string>/Library/PrivilegedHelperTools/app.aether.vpn/aether-helper</string>"));
         assert!(p.contains("<string>--uid</string>\n    <string>501</string>"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn unit_runs_root_owned_copy() {
+        let u = systemd_unit(1000);
+        assert!(u.contains("ExecStart=/usr/lib/aether-vpn/aether-helper daemon --uid 1000"));
+        assert!(u.contains("WantedBy=multi-user.target"));
     }
 
     #[test]

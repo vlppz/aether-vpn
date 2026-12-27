@@ -48,7 +48,7 @@ Every build ships with a pinned, SHA-256-verified Xray-core and the geo database
 
 - 🔌 **Every popular protocol** — VLESS (REALITY, Vision, XHTTP, WS, gRPC, HTTPUpgrade, mKCP), VMess, Trojan, Shadowsocks (incl. 2022), SOCKS, Hysteria2 (Salamander obfs, port hopping), and raw Xray JSON configs.
 - 📡 **Subscriptions that just work** — base64, plain text, or JSON (Remnawave/Marzban style). Shows traffic, expiry, announcements, support and account links from the `subscription-userinfo`, `profile-title`, `profile-update-interval`, `support-url`, `profile-web-page-url` and `announce` headers (or `#key: value` lines in the body). Auto-refresh, fetched through the tunnel when it is up.
-- 🛡️ **Two modes** — *System proxy*, or *TUN*, which captures all traffic through Xray's native `tun` inbound. On macOS, one password prompt installs the helper; later connects need none.
+- 🛡️ **Two modes** — *System proxy*, or *TUN*, which captures all traffic through Xray's native `tun` inbound. On macOS and Linux, one password prompt installs the helper; later connects need none.
 - 🧭 **Smart routing** — Global / Smart (region-local sites go direct: RU, CN, IR…) / Direct presets, ad blocking, LAN bypass, and drag-to-reorder custom rules (domain, IP, process, port → proxy / direct / block).
 - ⏱️ **Real-delay testing** — every server is tested through a throw-away Xray instance with a real HTTPS request, so UDP protocols like Hysteria2 and CDN-fronted servers get honest numbers.
 - ✨ **Thoughtful details** — live traffic graph, exit IP and country, logs console, tray menu, ⌘K command palette, paste-anywhere import, `aether://` deep links, launch at login, light/dark themes with custom accent colors, English and Russian.
@@ -108,13 +108,14 @@ The UI ↔ backend contract lives in `ui/src/lib/types.ts`. Every type there mir
 
    **How the helper is started:**
    - **macOS:** a launchd daemon (`/Library/LaunchDaemons/app.aether.vpn.helper.plist`) installed on the first TUN connect with **one** password prompt; later connects need none. It runs root-owned copies of the helper and Xray from `/Library/PrivilegedHelperTools/app.aether.vpn`, listens on `/var/run/app.aether.vpn.helper.sock`, serves only the uid that installed it (checked with the peer's credentials), and ends each session when the app disconnects or quits. When the bundled helper or Xray changes, Aether reinstalls it automatically (one prompt). Remove it in Settings → TUN → VPN service, or `sudo /Library/PrivilegedHelperTools/app.aether.vpn/aether-helper uninstall`.
-   - **Linux / Windows:** launched per connection through `pkexec` / UAC; it connects back to a socket Aether owns and proves itself with a one-time token from a `0600` file.
+   - **Linux:** the same daemon runs as the enabled systemd service `aether-helper.service` (`/etc/systemd/system/aether-helper.service`), installed on the first TUN connect with **one** `pkexec` password prompt. It runs root-owned copies from `/usr/lib/aether-vpn`, listens on `/run/app.aether.vpn.helper.sock`, serves only the uid that installed it, and ends each session when the app disconnects or quits. When the bundled helper or Xray changes, Aether reinstalls it automatically (one prompt). Remove it in Settings → TUN → VPN service, or `sudo /usr/lib/aether-vpn/aether-helper uninstall`; logs are in `journalctl -u aether-helper.service`.
+   - **Windows:** launched per connection through UAC; it connects back to a socket Aether owns and proves itself with a one-time token from a `0600` file.
 
 Helper hardening: it only executes the `xray` binary next to itself, copies the config to a private file and strips log file paths (so a crafted config can't make root write files), and never outlives its IPC connection.
 
 ## Building
 
-Requirements: Rust (stable), Node 20+, pnpm. On Linux you also need the [Tauri system deps](https://tauri.app/start/prerequisites/) (webkit2gtk-4.1, libayatana-appindicator3), plus `pkexec` for TUN mode.
+Requirements: Rust (stable), Node 20+, pnpm. On Linux you also need the [Tauri system deps](https://tauri.app/start/prerequisites/) (webkit2gtk-4.1, libayatana-appindicator3), plus `pkexec` and systemd for TUN mode.
 
 ```sh
 scripts/fetch-core.sh            # Xray v26.11.9 for your host (sha256-verified) + geo files
@@ -193,7 +194,7 @@ To test the helper/IPC path without a password prompt, set `AETHER_TUN_NO_ELEVAT
 ## Notes and limitations
 - Xray 26 removed `allowInsecure`. Links that set it without a `pinSHA256` are imported, but the flag is ignored, so self-signed servers need a certificate pin.
 - In TUN mode, the latency test's own connections also go through the tunnel, so they measure server latency *via* the current server.
-- Linux and Windows still ask for elevation on every TUN connect (a systemd unit / Windows service would remove that, like the macOS daemon does).
+- Windows still asks for elevation on every TUN connect (a Windows service would remove that, like the macOS/Linux daemons do).
 
 ## License
 

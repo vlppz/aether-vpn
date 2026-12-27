@@ -1,11 +1,12 @@
 //! TUN mode: Xray runs inside the privileged `aether-helper`.
 //!
-//! * macOS: the helper runs as a launchd daemon, installed once with a single
-//!   password prompt (and reinstalled automatically when the bundled helper or
-//!   Xray changes). Connecting needs no password.
-//! * Linux/Windows: the helper is launched per connection through the native
-//!   elevation prompt and connects back to a local socket that *we* own
-//!   (see `aether_core::helper_proto`).
+//! * macOS/Linux: the helper runs as a launchd/systemd daemon, installed once
+//!   with a single password prompt (and reinstalled automatically when the
+//!   bundled helper or Xray changes). Connecting needs no password. Linux
+//!   uses `aether-helper.service` and root-owned copies in `/usr/lib/aether-vpn`.
+//! * Windows: the helper is launched per connection through the native UAC
+//!   prompt and connects back to a local socket that *we* own (see
+//!   `aether_core::helper_proto`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -76,9 +77,9 @@ pub struct TunSession {
 
 impl TunSession {
     pub async fn start(paths: &Paths, config: &Path, ipv6: bool, logs: Arc<Logs>, on_exit: OnExit) -> Result<Self> {
-        // AETHER_TUN_NO_ELEVATE keeps the one-shot path testable on macOS.
-        if cfg!(target_os = "macos") && std::env::var_os("AETHER_TUN_NO_ELEVATE").is_none() {
-            #[cfg(target_os = "macos")]
+        // AETHER_TUN_NO_ELEVATE keeps the one-shot path testable.
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        if std::env::var_os("AETHER_TUN_NO_ELEVATE").is_none() {
             return daemon::start(paths, config, ipv6, logs, on_exit).await;
         }
         Self::start_one_shot(paths, config, ipv6, logs, on_exit).await
@@ -259,23 +260,41 @@ async fn pump<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
     }
 }
 
-/// Removes the macOS background service (one administrator prompt).
-#[cfg(target_os = "macos")]
+/// Removes the macOS/Linux background service (one administrator prompt).
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub async fn uninstall_service(paths: &Paths) -> Result<()> {
     let helper = paths.sidecar("aether-helper");
-    let shell = format!("{} uninstall", sh_quote(&helper.to_string_lossy()));
-    let script = format!(
-        "do shell script \"{}\" with prompt \"Aether will remove its VPN service.\" with administrator privileges",
-        shell.replace('\\', "\\\\").replace('"', "\\\"")
-    );
-    let out = Command::new("/usr/bin/osascript").arg("-e").arg(script).output().await?;
+    if !helper.is_file() {
+        bail!("aether-helper not found at {}", helper.display());
+    }
+    let mut cmd;
+    #[cfg(target_os = "macos")]
+    {
+        let shell = format!("{} uninstall", sh_quote(&helper.to_string_lossy()));
+        let script = format!(
+            "do shell script \"{}\" with prompt \"Aether will remove its VPN service.\" with administrator privileges",
+            shell.replace('\\', "\\\\").replace('"', "\\\"")
+        );
+        cmd = Command::new("/usr/bin/osascript");
+        cmd.arg("-e").arg(script);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = sh_quote;
+        cmd = Command::new("pkexec");
+        cmd.arg(&helper).arg("uninstall");
+    }
+    cmd.stdin(std::process::Stdio::null());
+    let out = tokio::time::timeout(AUTH_TIMEOUT, cmd.output())
+        .await
+        .map_err(|_| anyhow!("timed out waiting for administrator approval"))??;
     if !out.status.success() {
         bail!("{}", describe_launch_failure(out.status.code(), &String::from_utf8_lossy(&out.stderr)));
     }
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod daemon {
     use aether_core::helper_proto::{DAEMON_DIR, DAEMON_SOCKET};
     use tokio::net::UnixStream;
@@ -317,28 +336,45 @@ mod daemon {
         logs.app("Installing Aether's VPN service (one-time administrator prompt)…");
         // SAFETY: plain syscall.
         let uid = unsafe { libc::getuid() };
-        let shell = format!("{} install --uid {uid}", sh_quote(&helper.to_string_lossy()));
-        let script = format!(
-            "do shell script \"{}\" with prompt \"Aether needs to install its VPN service once. After that, TUN mode connects without asking for your password.\" with administrator privileges",
-            shell.replace('\\', "\\\\").replace('"', "\\\"")
-        );
-        let out = tokio::time::timeout(
-            AUTH_TIMEOUT,
-            Command::new("/usr/bin/osascript").arg("-e").arg(script).output(),
-        )
-        .await
-        .map_err(|_| anyhow!("timed out waiting for administrator approval"))??;
+        let mut cmd;
+        #[cfg(target_os = "macos")]
+        {
+            let shell = format!("{} install --uid {uid}", sh_quote(&helper.to_string_lossy()));
+            let script = format!(
+                "do shell script \"{}\" with prompt \"Aether needs to install its VPN service once. After that, TUN mode connects without asking for your password.\" with administrator privileges",
+                shell.replace('\\', "\\\\").replace('"', "\\\"")
+            );
+            cmd = Command::new("/usr/bin/osascript");
+            cmd.arg("-e").arg(script);
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let _ = sh_quote;
+            cmd = Command::new("pkexec");
+            cmd.arg(&helper)
+                .arg("install")
+                .arg("--uid")
+                .arg(uid.to_string());
+        }
+        cmd.stdin(std::process::Stdio::null());
+        let out = tokio::time::timeout(AUTH_TIMEOUT, cmd.output())
+            .await
+            .map_err(|_| anyhow!("timed out waiting for administrator approval"))??;
         if !out.status.success() {
             bail!("{}", describe_launch_failure(out.status.code(), &String::from_utf8_lossy(&out.stderr)));
         }
-        for _ in 0..50 {
+        for _ in 0..100 {
             if reachable().await {
                 logs.app("VPN service installed");
                 return Ok(());
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        bail!("the VPN service was installed but is not responding (see /Library/Logs/aether-helper.log)")
+        #[cfg(target_os = "linux")]
+        let where_to_look = "journalctl -u aether-helper.service";
+        #[cfg(target_os = "macos")]
+        let where_to_look = "/Library/Logs/aether-helper.log";
+        bail!("the VPN service was installed but is not responding (see {where_to_look})")
     }
 
     pub async fn start(paths: &Paths, config: &Path, ipv6: bool, logs: Arc<Logs>, on_exit: OnExit) -> Result<TunSession> {

@@ -343,7 +343,7 @@ pub fn server_qr(state: State<AppState>, id: String) -> CmdResult<String> {
 
 #[tauri::command]
 pub async fn uninstall_vpn_service(app: AppHandle) -> CmdResult {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         let state = app.state::<AppState>();
         if state.engine.is_active() && state.engine.status().mode == TunnelMode::Tun {
@@ -353,7 +353,7 @@ pub async fn uninstall_vpn_service(app: AppHandle) -> CmdResult {
         state.logs.app("VPN service removed");
         Ok(())
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = app;
         Err(err("There is no background service on this platform"))

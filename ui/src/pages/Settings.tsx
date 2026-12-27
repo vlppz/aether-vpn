@@ -93,7 +93,7 @@ export function Settings() {
               <NumberInput label={t("settings.mtu")} value={s.core.tun.mtu} min={576} max={9000} onCommit={(n) => core((c) => void (c.tun.mtu = n), 0)} />
             </SettingRow>
             {toggle(t("settings.ipv6"), t("settings.ipv6Desc"), s.core.tun.ipv6, (v) => core((c) => void (c.tun.ipv6 = v), 0))}
-            {platform === "macos" && (
+            {(platform === "macos" || platform === "linux") && (
               <SettingRow label={t("settings.service")} description={t("settings.serviceDesc")}>
                 <Button
                   variant="secondary"
