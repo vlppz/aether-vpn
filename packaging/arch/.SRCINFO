@@ -1,6 +1,6 @@
 pkgbase = aether-vpn
 	pkgdesc = Fast, good-looking desktop VPN client for Xray-core
-	pkgver = 0.1.2
+	pkgver = 0.1.3
 	pkgrel = 1
 	url = https://github.com/vlppz/aether-vpn
 	arch = x86_64
@@ -24,7 +24,7 @@ pkgbase = aether-vpn
 	depends = xdg-utils
 	options = !lto
 	options = !debug
-	source = aether-vpn-0.1.2::git+https://github.com/vlppz/aether-vpn.git#tag=v0.1.2
+	source = aether-vpn-0.1.3::git+https://github.com/vlppz/aether-vpn.git#tag=v0.1.3
 	sha256sums = SKIP
 
 pkgname = aether-vpn

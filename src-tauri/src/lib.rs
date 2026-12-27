@@ -210,8 +210,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     });
 
     // macOS keeps native traffic lights over the content (titleBarStyle
-    // Overlay); elsewhere the UI draws its own title bar.
-    #[cfg(not(target_os = "macos"))]
+    // Overlay) and Linux disables decorations in tauri.linux.conf.json so
+    // Wayland gets CSD instead of server-side decorations; Windows needs it
+    // applied after window creation.
+    #[cfg(target_os = "windows")]
     if let Some(w) = handle.get_webview_window("main") {
         let _ = w.set_decorations(false);
     }
