@@ -1,0 +1,57 @@
+name: Arch Linux
+
+on:
+  workflow_call:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    name: Build Arch package (x86_64)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git shadow nodejs pnpm rust unzip pkgconf \
+            webkit2gtk-4.1 libayatana-appindicator librsvg \
+            polkit xdg-utils desktop-file-utils
+
+      - uses: actions/checkout@v5
+
+      - name: Create unprivileged build user
+        run: |
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+
+      - name: Build pacman package
+        shell: bash
+        run: |
+          pkgver=""
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME:-}" == v* ]]; then
+            pkgver="${GITHUB_REF_NAME#v}"
+          fi
+          args=()
+          if [[ -n "$pkgver" ]]; then
+            args+=(--pkgver "$pkgver")
+          fi
+          su - builder -c "cd '$GITHUB_WORKSPACE' && bash scripts/build-arch-pkg.sh ${args[*]:-}"
+
+      - name: Upload Arch package
+        uses: actions/upload-artifact@v5
+        with:
+          name: aether-arch-x86_64
+          path: dist/arch/*.pkg.tar.zst
+          if-no-files-found: error

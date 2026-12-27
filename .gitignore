@@ -6,5 +6,8 @@ node_modules
 /src-tauri/resources/*.dat
 /src-tauri/resources/*.dll
 /src-tauri/gen
+/dist
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
 .DS_Store
 *.snap.new

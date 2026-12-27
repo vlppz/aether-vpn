@@ -1,0 +1,30 @@
+pkgbase = aether-vpn
+	pkgdesc = Fast, good-looking desktop VPN client for Xray-core
+	pkgver = 0.1.2
+	pkgrel = 1
+	url = https://github.com/vlppz/aether-vpn
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = base-devel
+	makedepends = git
+	makedepends = nodejs
+	makedepends = pkgconf
+	makedepends = pnpm
+	makedepends = rust
+	makedepends = unzip
+	depends = desktop-file-utils
+	depends = glib2
+	depends = gtk3
+	depends = hicolor-icon-theme
+	depends = libayatana-appindicator
+	depends = librsvg
+	depends = polkit
+	depends = webkit2gtk-4.1
+	depends = xdg-utils
+	options = !lto
+	options = !debug
+	source = aether-vpn-0.1.2::git+https://github.com/vlppz/aether-vpn.git#tag=v0.1.2
+	sha256sums = SKIP
+
+pkgname = aether-vpn

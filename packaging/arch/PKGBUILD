@@ -1,0 +1,105 @@
+# Maintainer: Aether contributors
+pkgname=aether-vpn
+pkgver=0.1.2
+pkgrel=1
+pkgdesc="Fast, good-looking desktop VPN client for Xray-core"
+arch=('x86_64' 'aarch64')
+# makepkg's global -flto flags break ring's prebuilt C archive on Linux;
+# Rust already enables LTO in the workspace release profile.
+options=('!lto' '!debug')
+url="https://github.com/vlppz/aether-vpn"
+license=('MIT')
+depends=(
+  'desktop-file-utils'
+  'glib2'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libayatana-appindicator'
+  'librsvg'
+  'polkit'
+  'webkit2gtk-4.1'
+  'xdg-utils'
+)
+makedepends=(
+  'base-devel'
+  'git'
+  'nodejs'
+  'pkgconf'
+  'pnpm'
+  'rust'
+  'unzip'
+)
+source=()
+sha256sums=()
+
+# scripts/build-arch-pkg.sh sets AETHER_LOCAL_SOURCE=1 and puts a tarball of
+# the working tree next to this PKGBUILD. Normal `makepkg` builds clone the
+# matching GitHub tag instead.
+if [[ -n "${AETHER_LOCAL_SOURCE:-}" ]]; then
+  source=("$pkgname-$pkgver.tar.gz")
+  sha256sums=('SKIP')
+else
+  source=("$pkgname-$pkgver::git+$url.git#tag=v$pkgver")
+  sha256sums=('SKIP')
+fi
+
+prepare() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  # tauri-plugin-deep-link 2.6.2 does not compile against rust-ini 0.21.3 on
+  # Linux (ParseOption gained two fields). Older tags still lock 0.21.3.
+  local ini_ver
+  ini_ver="$(awk '/^name = "rust-ini"$/{getline; gsub(/^version = |"/, ""); print; exit}' Cargo.lock)"
+  if [[ "$ini_ver" == "0.21.3" ]]; then
+    cargo update -p rust-ini --precise 0.21.1
+  fi
+}
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  pnpm --dir ui install --frozen-lockfile
+  scripts/fetch-core.sh
+  pnpm --dir ui tauri build --no-bundle
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  local triple
+  triple="$(rustc -vV | sed -n 's/^host: //p')"
+
+  install -Dm755 target/release/aether "$pkgdir/usr/bin/aether"
+  install -Dm755 "src-tauri/binaries/xray-$triple" "$pkgdir/usr/bin/xray"
+  install -Dm755 "src-tauri/binaries/aether-helper-$triple" "$pkgdir/usr/bin/aether-helper"
+
+  # Tauri resolves resources to /usr/lib/<productName> on Linux.
+  install -Dm644 src-tauri/resources/geoip.dat "$pkgdir/usr/lib/Aether/geoip.dat"
+  install -Dm644 src-tauri/resources/geosite.dat "$pkgdir/usr/lib/Aether/geosite.dat"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/aether.svg"
+  install -Dm644 src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/aether.png"
+  install -Dm644 src-tauri/icons/64x64.png "$pkgdir/usr/share/icons/hicolor/64x64/apps/aether.png"
+  install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/aether.png"
+  install -Dm644 src-tauri/icons/128x128@2x.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/aether.png"
+  install -Dm644 src-tauri/icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/aether.png"
+
+  install -d "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/aether.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Aether
+GenericName=VPN Client
+Comment=Fast Xray-core VPN client
+Exec=aether %U
+TryExec=aether
+Icon=aether
+Terminal=false
+Categories=Network;
+Keywords=VPN;Proxy;Xray;VLESS;VMess;Trojan;Shadowsocks;
+StartupNotify=true
+StartupWMClass=aether
+MimeType=x-scheme-handler/aether;
+EOF
+}

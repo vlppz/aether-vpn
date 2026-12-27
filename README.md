@@ -35,6 +35,7 @@ Rust ([Tauri 2](https://tauri.app)) does all the work; the UI is React + TypeScr
 | **macOS** — Intel | [`Aether_<version>_x64.dmg`](https://github.com/vlppz/aether-vpn/releases/latest) |
 | **Windows** — x64 installer | [`Aether_<version>_x64-setup.exe`](https://github.com/vlppz/aether-vpn/releases/latest) |
 | **Windows** — x64 MSI | [`Aether_<version>_x64_en-US.msi`](https://github.com/vlppz/aether-vpn/releases/latest) |
+| **Arch Linux** — x64 package | [`aether-vpn-<version>-1-x86_64.pkg.tar.zst`](https://github.com/vlppz/aether-vpn/releases/latest) |
 
 Every build ships with a pinned, SHA-256-verified Xray-core and the geo databases, so there is nothing else to install.
 
@@ -127,9 +128,26 @@ pnpm --dir ui tauri build        # .app/.dmg, .msi/.exe, .deb/.AppImage
 
 Only working on the UI? Run `pnpm --dir ui dev` and open http://localhost:1420. Without Tauri, the UI uses a realistic in-memory mock backend.
 
+### Arch Linux
+
+Arch packages are built by CI (`.github/workflows/arch-build.yml`) and attached to releases. Install one with:
+
+```sh
+sudo pacman -U aether-vpn-<version>-1-x86_64.pkg.tar.zst
+```
+
+To build a pacman package from the current checkout:
+
+```sh
+scripts/build-arch-pkg.sh
+sudo pacman -U dist/arch/aether-vpn-<version>-1-x86_64.pkg.tar.zst
+```
+
+The `PKGBUILD` lives in `packaging/arch/PKGBUILD` (running `makepkg` there builds the matching GitHub tag archive).
+
 ### Releases
 
-Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds macOS (Apple Silicon + Intel) and Windows (x64) and publishes them as a GitHub release:
+Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds macOS (Apple Silicon + Intel), Windows (x64) and Arch Linux (x64 pacman package) and publishes them as a GitHub release:
 
 ```sh
 git tag v0.1.0 && git push origin v0.1.0
